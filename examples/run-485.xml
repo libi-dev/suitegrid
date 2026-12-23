@@ -1,0 +1,26 @@
+<testsuites><testsuite name="storefront">
+  <testcase classname="CheckoutTest" name="appliesFreeShipping" time="1.74"></testcase>
+  <testcase classname="CartTest" name="keepsSavedAddress" time="0.36"></testcase>
+  <testcase classname="SearchTest" name="sortsByPrice" time="1.16"></testcase>
+  <testcase classname="SessionTest" name="refreshesToken" time="0.48"></testcase>
+  <testcase classname="CatalogTest" name="loadsNextPage" time="0.84"></testcase>
+  <testcase classname="BillingTest" name="exportsReceipt" time="0.78"></testcase>
+  <testcase classname="SearchTest" name="keepsFilters" time="0.31"></testcase>
+  <testcase classname="AccountTest" name="updatesAvatar" time="0.66"></testcase>
+  <testcase classname="PaymentsTest" name="checksBalance" time="1.55"></testcase>
+  <testcase classname="CartTest" name="roundsTax" time="0.15"></testcase>
+  <testcase classname="AddressTest" name="rejectsEmptyZip" time="0.11"></testcase>
+  <testcase classname="OrdersTest" name="showsLastOrder" time="0.56"></testcase>
+  <testcase classname="BillingTest" name="savesAddress" time="0.44"><skipped/></testcase>
+  <testcase classname="CartTest" name="mergesItems" time="0.08"></testcase>
+  <testcase classname="SearchTest" name="handlesEmoji" time="0.28"></testcase>
+  <testcase classname="SearchTest" name="findsExactMatch" time="0.77"></testcase>
+  <testcase classname="AddressTest" name="normalizesState" time="0.30"></testcase>
+  <testcase classname="CatalogTest" name="fallsBackToEnglish" time="0.53"></testcase>
+  <testcase classname="PromoTest" name="redeemsWelcomeCode" time="0.84"></testcase>
+  <testcase classname="BillingTest" name="keepsLeadingZeros" time="0.78"></testcase>
+  <testcase classname="AccountTest" name="updatesLastName" time="0.33"></testcase>
+  <testcase classname="PaymentsTest" name="splitsRefund" time="1.61"></testcase>
+  <testcase classname="OrdersTest" name="cancelsPending" time="0.54"></testcase>
+  <testcase classname="CartTest" name="rejectsNegativeQty" time="0.05"></testcase>
+</testsuite></testsuites>

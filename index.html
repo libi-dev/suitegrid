@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SuiteGrid · JUnit history</title>
+<link rel="stylesheet" href="src/style.css">
+</head><body>
+<header><div class="shell">
+<strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#6351d6"/><path d="M8 8h7v7H8zm11 0h7v7h-7zM8 19h7v7H8z" fill="white"/><circle cx="22.5" cy="22.5" r="3.8" fill="#b7ffb8"/></svg>SuiteGrid</strong>
+<div class="buttons"><span class="tag">Local only</span><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
+</div></header>
+<main class="shell">
+<div class="intro"><div><h1>Test history <span class="tag" id="sample">Example</span></h1>
+<p id="context"></p></div>
+<div class="buttons"><button id="example">Load example</button><button id="order">Run order ⇄</button><button id="export">Export JSON ↓</button></div></div>
+<p id="message" role="alert" hidden></p>
+<div id="metrics" aria-label="Filter by latest outcome"></div>
+<div class="layout">
+<section class="board">
+<div class="bar"><h2>Test matrix</h2><div class="buttons"><input type="search" id="search" aria-label="Find a test" placeholder="Search tests or classes"><select id="filter" aria-label="Filter tests"></select></div></div>
+<div class="viewport"><table><thead id="names"></thead><tbody id="matrix"></tbody></table></div>
+<div class="bar end"><span id="page" aria-live="polite"></span><div class="buttons"><button id="back">Previous</button><button id="next">Next</button></div></div>
+</section>
+<aside id="detail" aria-label="Selected test"></aside>
+</div>
+<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small></footer>
+</main>
+<dialog id="ordering"><h2>Run order</h2><p>Oldest first. Initial order uses the numbers in filenames. Each file represents one complete run.</p><div id="sequence"></div><div class="buttons"><button id="reverse">Reverse</button><button id="cancel">Cancel</button><button class="solid" id="apply">Apply order</button></div></dialog>
+<dialog id="guide"><h2>Reading the grid</h2><p>Load one complete JUnit XML file per run. Place the newest on the right. Use Run order to correct the filename order. R1 is always the first report.</p>
+<p>A test is identified by its class and name. The file or suite path stands in for a missing class. Duplicate identities inside a run are marked separately.</p>
+<p>A pass on retry requires a flakyFailure or flakyError marker. A new failure follows a pass in the previous file. Missing means an identity is absent from the latest report. Different shards can make tests look missing.</p>
+<p>Slow means a clean pass took at least twice the median of three or more previous clean passes, with a difference of at least half a second.</p>
+<p>JUnit producers differ. Unknown result tags may look like a pass. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
+<button id="close" class="solid">Got it</button></dialog>
+<script src="src/history.js"></script><script src="src/junit.js"></script><script src="src/sample.js"></script><script src="src/app.js"></script>
+</body></html>

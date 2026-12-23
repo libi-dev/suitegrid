@@ -1,0 +1,26 @@
+<testsuites><testsuite name="storefront">
+  <testcase classname="CheckoutTest" name="appliesFreeShipping" time="1.28"></testcase>
+  <testcase classname="CartTest" name="keepsSavedAddress" time="0.38"></testcase>
+  <testcase classname="SearchTest" name="sortsByPrice" time="1.23"></testcase>
+  <testcase classname="SessionTest" name="refreshesToken" time="0.51"></testcase>
+  <testcase classname="CatalogTest" name="loadsNextPage" time="0.88"></testcase>
+  <testcase classname="BillingTest" name="exportsReceipt" time="0.81"></testcase>
+  <testcase classname="SearchTest" name="keepsFilters" time="0.32"></testcase>
+  <testcase classname="AccountTest" name="updatesAvatar" time="0.48"></testcase>
+  <testcase classname="PaymentsTest" name="checksBalance" time="1.64"></testcase>
+  <testcase classname="CartTest" name="roundsTax" time="0.16"></testcase>
+  <testcase classname="AddressTest" name="rejectsEmptyZip" time="0.12"></testcase>
+  <testcase classname="OrdersTest" name="showsLastOrder" time="0.59"></testcase>
+  <testcase classname="BillingTest" name="savesAddress" time="0.46"></testcase>
+  <testcase classname="CartTest" name="mergesItems" time="0.08"></testcase>
+  <testcase classname="SearchTest" name="handlesEmoji" time="0.20"></testcase>
+  <testcase classname="SearchTest" name="findsExactMatch" time="0.82"></testcase>
+  <testcase classname="AddressTest" name="normalizesState" time="0.31"></testcase>
+  <testcase classname="CatalogTest" name="fallsBackToEnglish" time="0.56"></testcase>
+  <testcase classname="PromoTest" name="redeemsWelcomeCode" time="0.88"></testcase>
+  <testcase classname="BillingTest" name="keepsLeadingZeros" time="0.81"></testcase>
+  <testcase classname="AccountTest" name="updatesLastName" time="0.34"></testcase>
+  <testcase classname="PaymentsTest" name="splitsRefund" time="1.19"></testcase>
+  <testcase classname="OrdersTest" name="cancelsPending" time="0.58"></testcase>
+  <testcase classname="CartTest" name="rejectsNegativeQty" time="0.06"></testcase>
+</testsuite></testsuites>

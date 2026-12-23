@@ -1,0 +1,64 @@
+"""Smoke test the local source page, or pass a standalone HTML filename."""
+from pathlib import Path
+import sys
+import os
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+source = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'index.html'
+errors = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel=os.getenv('CHROME_CHANNEL', 'chrome'), headless=True)
+    page = browser.new_page(viewport={'width': 1360, 'height': 1000}, offline=True)
+    page.set_default_timeout(4500)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: errors.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
+    page.goto(source.as_uri())
+    assert not errors, errors
+    if os.getenv('PREVIEW'):
+        page.screenshot(path=str(root / 'docs' / 'preview.png'), full_page=True)
+    page.set_viewport_size({'width':390, 'height':844})
+    assert page.evaluate('document.documentElement.scrollWidth <= 390'), 'mobile overflow'
+    page.set_viewport_size({'width':1360, 'height':1000})
+    import json
+    assert page.locator('#matrix tr').count() == 8
+    assert page.inner_text('button[data-id=retry] b') == '2'
+    page.click('button[data-id=retry]')
+    assert page.locator('#matrix tr').count() == 2
+    page.click('#matrix tr:nth-child(2) button')
+    assert page.inner_text('#matrix tr:nth-child(2) button') == page.inner_text('#detail h3')
+    page.click('#order')
+    page.click('#reverse')
+    page.click('#apply')
+    assert 'run-481.xml' in page.inner_text('#context')
+    def file(name, contents):
+        return {'name':name, 'mimeType':'text/xml', 'buffer':contents.encode('utf-8')}
+    def load(*files):
+        page.set_input_files('#files', list(files))
+        page.wait_for_function("document.getElementById('message').textContent !== 'Reading XML…' || document.getElementById('message').hidden")
+    load(file('report-10.xml','''<j:testsuites xmlns:j="urn:reports"><j:testsuite name="main">
+      <j:testcase classname="t" name="pay" time="0.1"><j:failure>private log</j:failure><j:rerunFailure/></j:testcase>
+      <j:testcase name="&lt;img src=x&gt;"><j:flakyError/></j:testcase>
+      <j:testcase name="duplicate"/><j:testcase name="duplicate"><j:failure/></j:testcase>
+      <j:testcase name="other"><j:skipped/></j:testcase></j:testsuite></j:testsuites>'''),
+         file('report-2.xml','<testsuite><testcase classname="t" name="pay"/><testcase name="gone"/></testsuite>'))
+    assert 'report-10.xml' in page.inner_text('#context')
+    assert page.locator('img').count() == 0
+    with page.expect_download() as download:
+        page.click('#export')
+    data=download.value.path().read_text(encoding='utf-8')
+    result=json.loads(data)
+    assert 'private log' not in data
+    assert result['totals']==dict(all=5, newFailure=1, failed=1, absent=1, retry=1, slow=0, duplicate=1, skipped=1), result['totals']
+    assert result['tests'][0]['history'][1]['retryMarkers']==1
+    page.fill('#search','pay')
+    assert page.locator('#matrix tr').count()==1
+    for xml in ['<a/>','<testsuite>','<!DOCTYPE foo><testsuite/>','<testsuite><testcase/></testsuite>']:
+        load(file('bad.xml',xml))
+        assert page.is_visible('#message')
+        assert 'report-10.xml' in page.inner_text('#context')
+    load(file('none.xml','<testsuite/>'))
+    assert page.locator('#matrix tr').count()==0
+    assert not errors, errors
+    browser.close()
+    print(source.name, 'passed offline browser checks')
