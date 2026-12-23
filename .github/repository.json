@@ -1,0 +1,17 @@
+{
+  "description": "Compare JUnit XML reports in an offline browser. Find tests that passed on retry, disappeared between runs or slowed down in CI.",
+  "topics": [
+    "junit",
+    "junit-xml",
+    "test-report",
+    "flaky-tests",
+    "test-automation",
+    "continuous-integration",
+    "maven-surefire",
+    "testing-tools",
+    "data-visualization",
+    "offline",
+    "javascript",
+    "zero-dependencies"
+  ]
+}

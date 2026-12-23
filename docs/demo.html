@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SuiteGrid · JUnit history</title>
+<meta name="description" content="Compare JUnit XML reports in an offline browser. Find tests that passed on retry, disappeared between runs or slowed down in CI.">
+<style>:root{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#212039;background:#f6f7fa;--line:#e3e5ef;--dim:#676b81;--ink:#5c49c9}
+*{box-sizing:border-box}
+body,p,h1,h2,h3{margin:0}
+body.drag{outline:4px dashed var(--ink);outline-offset:-6px}
+.shell{width:min(1380px,93%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .shell,.intro,.bar,footer,.pair{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header .shell{padding:16px 0}
+strong,h1,.buttons,.tag,#legend,#legend span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header strong{font-size:22px;letter-spacing:-.8px}
+button,select,input{font:inherit;color:inherit;border:1px solid #d8dae8;border-radius:8px;padding:9px 13px;background:white;max-width:100%}
+button,select{cursor:pointer;font-weight:550}
+button:hover:not(:disabled){border-color:#9382ee;background:#f6f3ff}
+button:disabled{cursor:default;opacity:.52}
+:focus-visible{outline:3px solid #9587e8;outline-offset:1px}
+button.solid{background:var(--ink);border-color:var(--ink);color:white}
+button.solid:hover:not(:disabled){background:#4837ab}
+.tag{font-size:12px;border-radius:6px;color:#286d59;background:#e3f6ef;padding:4px 9px;font-weight:600;letter-spacing:0}
+.tag:before{content:"";display:block;width:7px;height:7px;border-radius:100%;background:currentColor}
+#sample{background:#eae6ff;color:#654bc4}
+#sample:before{display:none}
+[hidden]{display:none!important}
+.intro{margin:27px auto 22px}
+h1{font-size:30px;letter-spacing:-1px}
+h2{font-size:17px;letter-spacing:-.4px}
+p,small,footer,.end{color:var(--dim)}
+p{overflow-wrap:anywhere}
+small{font-size:12px}
+#message{color:#8b2b43;background:#ffe9ef;padding:12px 16px;margin-bottom:18px;border-radius:9px}
+#metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin:18px 0}
+#metrics button{text-align:left;display:flex;flex-direction:column;font-size:13px;color:var(--dim);padding:14px 17px;border-radius:12px;border-color:var(--line)}
+#metrics button[aria-pressed=true]{border-color:#7056da;box-shadow:inset 0 0 0 1px #7056da}
+#metrics b{font-size:27px;letter-spacing:-.8px;color:#252441}
+#metrics button[data-id=failed] b{color:#bc364c}
+#metrics button[data-id=retry] b{color:#99600e}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:18px;align-items:start}
+.board,aside{min-width:0;border:1px solid var(--line);border-radius:13px;background:white;overflow:hidden;box-shadow:0 3px 6px #31305f04}
+.bar{padding:15px 18px}
+.bar :is(input,button,select){padding:7px 10px;font-size:13px}
+.viewport{overflow:auto;max-height:560px}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:center;font-size:12px}
+td,th{padding:9px 6px;border-top:1px solid #edeef5;min-width:41px}
+th{background:#f8f9fc;position:sticky;top:0;z-index:2;color:#585d74;font-weight:600}
+tr>*:first-child{padding-left:18px;text-align:left;min-width:210px;position:sticky;left:0;background:inherit;z-index:1}
+tr{background:white}
+thead tr{background:#f8f9fc}
+thead tr>*:first-child{background:#f8f9fc;z-index:3}
+tr>*:last-child{padding-right:16px}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.selected{background:#f4f2ff}
+tbody tr.selected td:first-child{box-shadow:inset 3px 0 #6c51dc}
+td button{display:block;border:none;padding:0;text-align:left;font-size:14px;font-weight:600;background:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:clamp(190px,20vw,360px)}
+td small{display:block;max-width:220px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.dot{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:7px;font:bold 15px/1 system-ui;background:#eceff4;color:#71768c;flex-shrink:0}
+.pass{background:#d5f2e9;color:#1b765e}
+.retry{background:#ffedc0;color:#915100}
+.fail,.error{background:#ffdce1;color:#b12540}
+.duplicate{background:#e8defd;color:#6440be}
+.skip{background:#e0e9fe;color:#4163a8}
+.end{border-top:1px solid var(--line);font-size:13px}
+aside{padding:19px;overflow-wrap:anywhere}
+aside h3{font-size:19px;margin:17px 0 1px;letter-spacing:-.5px}
+aside>strong{margin:17px 0 10px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink);font-weight:700}
+.note{font-size:13px;padding:12px 13px;background:#f6f5fd;border-radius:8px;color:#504785;margin:12px 0 17px}
+.pair{border-top:1px solid var(--line);padding:10px 0;font-size:13px;display:grid;grid-template-columns:1fr auto 25px;gap:10px}
+.pair .dot,#legend .dot{width:20px;height:20px;font-size:12px;border-radius:5px}
+footer{margin:19px auto 32px;font-size:12px}
+#legend{gap:13px}
+#legend span{gap:5px}
+dialog{color:inherit;width:min(490px,95%);border:none;border-radius:15px;padding:24px}
+dialog::backdrop{background:#17193066}
+dialog p{margin:14px 0}
+dialog .buttons{margin-top:15px;justify-content:flex-end}
+#sequence{max-height:50vh;overflow:auto}
+#sequence .pair{grid-template-columns:1fr auto auto;overflow-wrap:anywhere}
+#sequence button{padding:2px 10px}
+@media(max-width:1020px){.layout{grid-template-columns:1fr}#metrics{gap:7px}#metrics button{padding:11px}}
+@media(max-width:660px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#metrics button:first-child{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between}.bar{padding:12px}.buttons{gap:6px}button{font-size:13px;padding:8px 10px}tr>*:first-child{min-width:151px;padding-left:10px}td button,td small{max-width:140px}header .tag{display:none}.intro{margin-top:16px}h1{font-size:27px}.bar .buttons{width:100%}.bar input{width:100%}}
+</style>
+</head><body>
+<header><div class="shell">
+<strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#6351d6"/><path d="M8 8h7v7H8zm11 0h7v7h-7zM8 19h7v7H8z" fill="white"/><circle cx="22.5" cy="22.5" r="3.8" fill="#b7ffb8"/></svg>SuiteGrid</strong>
+<div class="buttons"><span class="tag">Local only</span><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
+</div></header>
+<main class="shell">
+<div class="intro"><div><h1>Test history <span class="tag" id="sample">Example</span></h1>
+<p id="context"></p></div>
+<div class="buttons"><button id="example">Load example</button><button id="order">Run order ⇄</button><button id="export">Export JSON ↓</button></div></div>
+<p id="message" role="alert" hidden></p>
+<div id="metrics" aria-label="Filter by latest outcome"></div>
+<div class="layout">
+<section class="board">
+<div class="bar"><h2>Test matrix</h2><div class="buttons"><input type="search" id="search" aria-label="Find a test" placeholder="Search tests or classes"><select id="filter" aria-label="Filter tests"></select></div></div>
+<div class="viewport"><table><thead id="names"></thead><tbody id="matrix"></tbody></table></div>
+<div class="bar end"><span id="page" aria-live="polite"></span><div class="buttons"><button id="back">Previous</button><button id="next">Next</button></div></div>
+</section>
+<aside id="detail" aria-label="Selected test"></aside>
+</div>
+<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small></footer>
+</main>
+<dialog id="ordering"><h2>Run order</h2><p>Oldest first. Initial order uses the numbers in filenames. Each file represents one complete run.</p><div id="sequence"></div><div class="buttons"><button id="reverse">Reverse</button><button id="cancel">Cancel</button><button class="solid" id="apply">Apply order</button></div></dialog>
+<dialog id="guide"><h2>Reading the grid</h2><p>Load one complete JUnit XML file per run. Place the newest on the right. Use Run order to correct the filename order. R1 is always the first report.</p>
+<p>A test is identified by its class and name. The file or suite path stands in for a missing class. Duplicate identities inside a run are marked separately.</p>
+<p>A pass on retry requires a flakyFailure or flakyError marker. A new failure follows a pass in the previous file. Missing means an identity is absent from the latest report. Different shards can make tests look missing.</p>
+<p>Slow means a clean pass took at least twice the median of three or more previous clean passes, with a difference of at least half a second.</p>
+<p>JUnit producers differ. Unknown result tags may look like a pass. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
+<button id="close" class="solid">Got it</button></dialog>
+<script>'use strict';
+const RunHistory = (() => {
+  const labels = {
+    pass:'Passed', retry:'Passed on retry', fail:'Failed', error:'Error',
+    skip:'Skipped', duplicate:'Duplicate ID', absent:'Not in report'
+  };
+  const failed = s => s === 'fail' || s === 'error';
+  const passed = s => s === 'pass' || s === 'retry';
+  const median = values => {
+    const a = [...values].sort((x,y)=>x-y), mid = Math.floor(a.length / 2);
+    return a.length ? (a[mid]+a[Math.floor((a.length-1)/2)])/2 : null;
+  };
+
+  function compare(runs) {
+    if (!runs.length) throw Error('Select one or more reports.');
+    const registry = new Map();
+    for (const [i,run] of runs.entries()) {
+      for (const entry of run.cases) {
+        const {name,group} = entry, key = JSON.stringify([group,name]);
+        if (!registry.has(key)) registry.set(key,{key,name,group,cells:Array(runs.length).fill(null)});
+        const cells = registry.get(key).cells;
+        const prev = cells[i];
+        cells[i] = prev ? {state:'duplicate',count:(prev.count||1)+1,seconds:null} : entry;
+      }
+    }
+    const rows = [...registry.values()];
+    const totals = {all:rows.length,failed:0,newFailure:0,retry:0,slow:0,absent:0,duplicate:0,skipped:0};
+    for (const row of rows) {
+      const cells = row.cells;
+      const latest = cells.at(-1), prev = cells.at(-2);
+      const state = latest?.state || 'absent';
+      row.latest = state;
+      row.flags = [];
+      function note(key) { row.flags.push(key); totals[key]++; }
+      if (failed(state)) {
+        note('failed');
+        if (passed(prev?.state)) note('newFailure');
+      }
+      if (state==='retry') note('retry');
+      if (state==='absent') note('absent');
+      if (state==='skip') note('skipped');
+      if (cells.some(c=>c?.state==='duplicate')) note('duplicate');
+      const times = cells.slice(0,-1).filter(c=>c?.state==='pass' && Number.isFinite(c.seconds)).map(c=>c.seconds);
+      row.baseline = times.length < 3 ? null : median(times);
+      if (state==='pass' && row.baseline!==null && Number.isFinite(latest.seconds) &&
+          latest.seconds >= row.baseline*2 && latest.seconds-row.baseline >= 0.5) note('slow');
+    }
+    const priority = r=>r.flags.includes('newFailure') ? 0 : failed(r.latest) ? 1 : r.latest==='retry' ? 2 :
+      r.latest==='absent' ? 3 : r.flags.includes('duplicate') ? 4 : r.flags.includes('slow') ? 5 : r.latest==='skip' ? 6 : 7;
+    rows.sort((a,b)=>priority(a)-priority(b) || a.name.localeCompare(b.name,'en') || a.group.localeCompare(b.group,'en'));
+    return {runs:runs.map(r=>r.name),rows,totals};
+  }
+
+  // Omit failure bodies and each case's repeated name from the download.
+  function summary(model) {
+    return {format:'suitegrid-1',runs:model.runs,totals:model.totals,
+      tests:model.rows.map(({name,group,latest,flags,baseline,cells})=>({
+        name,group,latest,flags,baseline,history:cells.map(c=>c && ({
+          state:c.state,seconds:c.seconds,retryMarkers:c.retryMarkers,count:c.count
+        }))
+      }))};
+  }
+  return {compare,labels,summary};
+})();
+if (typeof module !== 'undefined') module.exports=RunHistory;
+</script><script>'use strict';
+const JUnit = (() => {
+  const maxBytes = 20*1024*1024, maxCases = 50000;
+  const attr = (el,key) => el.getAttribute(key)?.trim() || '';
+  function parse(name,xml,remaining=maxCases) {
+    if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml)) throw Error('DTD and entity declarations are unsupported.');
+    const doc = new DOMParser().parseFromString(xml,'application/xml');
+    const root = doc.documentElement;
+    if (!root || doc.getElementsByTagNameNS('*','parsererror').length) throw Error('Malformed XML.');
+    if (!['testsuites','testsuite'].includes(root.localName)) throw Error('Expected a testsuite or testsuites root.');
+    const cases = [];
+    function visit(suite,ancestors) {
+      if (ancestors.length>64) throw Error('Suites nested too deeply.');
+      const path = [...ancestors,attr(suite,'name')];
+      for (const node of suite.children) {
+        if (['testsuites','testsuite'].includes(node.localName)) { visit(node,path); continue; }
+        if (node.localName!=='testcase') continue;
+        if (cases.length>=remaining) throw Error('Use at most 50,000 test cases across all files.');
+        const testName = attr(node,'name');
+        if (!testName) throw Error('Every test case needs a name.');
+        const group = attr(node,'classname') || attr(node,'file') || path.filter(Boolean).join(' / ') || '(unnamed suite)';
+        if (group.length+testName.length>4096) throw Error('Test ID exceeds 4,096 characters.');
+        const tags = Array.from(node.children,c=>c.localName);
+        const retryMarkers = tags.filter(t=>['flakyFailure','flakyError','rerunFailure','rerunError'].includes(t)).length;
+        const state = tags.includes('error') || tags.includes('rerunError') ? 'error' :
+          tags.includes('failure') || tags.includes('rerunFailure') ? 'fail' :
+          tags.includes('skipped') ? 'skip' : retryMarkers ? 'retry' : 'pass';
+        const value = attr(node,'time');
+        const seconds = /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(+value) ? +value : null;
+        cases.push({name:testName,group,state,seconds,retryMarkers});
+      }
+    }
+    visit(root,[]);
+    return {name,cases};
+  }
+  async function read(files) {
+    if (!files.length || files.length>30) throw Error('Select between 1 and 30 XML files.');
+    if (files.reduce((s,f)=>s+f.size,0)>maxBytes) throw Error('Use at most 20 MiB combined.');
+    const ordered = [...files].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
+    const runs = [];
+    let remaining = maxCases;
+    for (const f of ordered) {
+      try {
+        const xml = new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+        const run = parse(f.name,xml,remaining);
+        remaining -= run.cases.length;
+        runs.push(run);
+      } catch (err) { throw Error(f.name+' — '+err.message); }
+    }
+    return runs;
+  }
+  return {parse,read};
+})();
+</script><script>'use strict';
+// Same synthetic reports as examples/*.xml, available directly from disk.
+const sampleRuns = {
+  "run-481.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.28\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.38\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.23\"></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.51\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.88\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.81\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.32\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.48\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"1.64\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.16\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.12\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.59\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.46\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.08\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.20\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.82\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.31\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.56\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.88\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.81\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.34\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.19\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.58\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.06\"></testcase>\n</testsuite></testsuites>",
+  "run-482.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.66\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.48\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.10\"></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.46\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.80\"><failure/></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.74\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.29\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.63\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"2.09\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.14\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.11\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.53\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.42\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.07\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.26\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"1.05\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.28\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.50\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.80\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.74\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.32\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.54\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.74\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.05\"></testcase>\n</testsuite></testsuites>",
+  "run-483.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.51\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.44\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.42\"></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.59\"><flakyFailure/></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.71\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.67\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.27\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.57\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"1.91\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.19\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.14\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.48\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.38\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.07\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.24\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.96\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.36\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.64\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.71\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.67\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.28\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.40\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.67\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.07\"></testcase>\n</testsuite></testsuites>",
+  "run-484.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.36\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.40\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.29\"></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.54\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.92\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.85\"><skipped/></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.24\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.51\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"1.73\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.17\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.13\"><failure/></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.62\"><flakyFailure/></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.48\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.06\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.22\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.86\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.33\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.59\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.92\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.85\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.26\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.26\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.61\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.06\"></testcase>\n</testsuite></testsuites>",
+  "run-485.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.74\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.36\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.16\"></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.48\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.84\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.78\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.31\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.66\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"1.55\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.15\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.11\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.56\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.44\"><skipped/></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.08\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.28\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.77\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.30\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.53\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.84\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.78\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.33\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.61\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.54\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.05\"></testcase>\n</testsuite></testsuites>",
+  "run-486.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.59\"></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.46\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.48\"><error/></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.43\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.76\"><flakyFailure/></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.70\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.28\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.60\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"2.00\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.20\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.10\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.50\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.40\"><skipped/></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.07\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.25\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"1.00\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.38\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.48\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.76\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.70\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.30\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.47\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.70\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.07\"></testcase>\n</testsuite></testsuites>",
+  "run-487.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.43\"><flakyFailure/></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.42\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.35\"><error/></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.56\"><flakyFailure/></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.97\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"exportsReceipt\" time=\"0.63\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"keepsFilters\" time=\"0.25\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.54\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"1.82\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.18\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.13\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.64\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.36\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.06\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.23\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.91\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.35\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.62\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.97\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.63\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.27\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.33\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.64\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.06\"></testcase>\n</testsuite></testsuites>",
+  "run-488.xml": "<testsuites><testsuite name=\"storefront\">\n  <testcase classname=\"CheckoutTest\" name=\"appliesFreeShipping\" time=\"1.28\"><failure/></testcase>\n  <testcase classname=\"CartTest\" name=\"keepsSavedAddress\" time=\"0.38\"><error/></testcase>\n  <testcase classname=\"SearchTest\" name=\"sortsByPrice\" time=\"1.23\"><failure/></testcase>\n  <testcase classname=\"SessionTest\" name=\"refreshesToken\" time=\"0.51\"><flakyFailure/></testcase>\n  <testcase classname=\"CatalogTest\" name=\"loadsNextPage\" time=\"0.88\"><flakyFailure/></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.48\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesAvatar\" time=\"0.48\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"checksBalance\" time=\"5.46\"></testcase>\n  <testcase classname=\"CartTest\" name=\"roundsTax\" time=\"0.16\"><skipped/></testcase>\n  <testcase classname=\"AddressTest\" name=\"rejectsEmptyZip\" time=\"0.12\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"showsLastOrder\" time=\"0.59\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"savesAddress\" time=\"0.46\"></testcase>\n  <testcase classname=\"CartTest\" name=\"mergesItems\" time=\"0.08\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"handlesEmoji\" time=\"0.20\"></testcase>\n  <testcase classname=\"SearchTest\" name=\"findsExactMatch\" time=\"0.82\"></testcase>\n  <testcase classname=\"AddressTest\" name=\"normalizesState\" time=\"0.31\"></testcase>\n  <testcase classname=\"CatalogTest\" name=\"fallsBackToEnglish\" time=\"0.56\"></testcase>\n  <testcase classname=\"PromoTest\" name=\"redeemsWelcomeCode\" time=\"0.88\"></testcase>\n  <testcase classname=\"BillingTest\" name=\"keepsLeadingZeros\" time=\"0.81\"></testcase>\n  <testcase classname=\"AccountTest\" name=\"updatesLastName\" time=\"0.34\"></testcase>\n  <testcase classname=\"PaymentsTest\" name=\"splitsRefund\" time=\"1.19\"></testcase>\n  <testcase classname=\"OrdersTest\" name=\"cancelsPending\" time=\"0.58\"></testcase>\n  <testcase classname=\"CartTest\" name=\"rejectsNegativeQty\" time=\"0.06\"></testcase>\n</testsuite></testsuites>"
+};
+</script><script>'use strict';
+const $ = id=>document.getElementById(id);
+function element(tag,text,cls) {
+  const e = document.createElement(tag);
+  if (text!==undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+const icons = {pass:'✓',retry:'↻',fail:'×',error:'!',skip:'»',duplicate:'?',absent:'–'};
+const filters = {all:'All tests',failed:'Failures & errors',retry:'Passed on retry',absent:'Missing in latest',
+  slow:'Slow passes',newFailure:'New failures',duplicate:'Duplicate IDs',skipped:'Skipped'};
+const size = 8;
+let model, runs, page, selected, shown, pending, generation=0, isDemo;
+const time = s=>Number.isFinite(s) ? Number(s.toFixed(4))+' s' : '—';
+function dot(cell,name='') {
+  const state = cell?.state || 'absent';
+  const d = element('span',icons[state],'dot '+state);
+  d.title = [name,RunHistory.labels[state],cell?.count ? cell.count+' entries' : time(cell?.seconds),
+    cell?.retryMarkers ? cell.retryMarkers+' retry marker(s)' : ''].filter(Boolean).join(' · ');
+  d.setAttribute('aria-label',d.title);
+  return d;
+}
+function detail(row) {
+  const box = $('detail');
+  box.replaceChildren(element('div','Selected test','eyebrow'));
+  if (!row) {
+    box.append(element('p','No tests match the current filters.'));
+    return;
+  }
+  const latest = row.cells.at(-1);
+  const status = element('strong');
+  status.append(dot(latest),RunHistory.labels[row.latest]);
+  let note = ({
+    pass:'Passed in the latest report.',
+    absent:'Present in an earlier file. Check naming, test selection and shard coverage.',
+    retry:'The latest pass includes an explicit retry marker. This can be hidden in a green build.',
+    fail:'The latest report records a test failure.',
+    error:'The latest report records a test error.',
+    duplicate:'Multiple entries share this ID. They are not counted as retries.',
+    skip:'The test was explicitly skipped in the latest report.'
+  })[row.latest];
+  if (row.flags.includes('newFailure')) note='New failure after a pass in the previous report.';
+  if (row.flags.includes('slow')) note='Slower than the previous clean passes. Check the test environment.';
+  if (row.baseline!==null) note+=' Median of prior clean passes was '+time(row.baseline)+'.';
+  box.append(element('h3',row.name),element('p',row.group),status,element('p',note,'note'),element('strong','Run history'));
+  for (let i=row.cells.length-1;i>=0;i--) {
+    const c = row.cells[i];
+    const pair = element('div',undefined,'pair');
+    pair.append(element('span','R'+(i+1)+' · '+model.runs[i]),element('small',c?.count ? c.count+' entries' : time(c?.seconds)),dot(c));
+    box.append(pair);
+  }
+}
+function show() {
+  const body=$('matrix');
+  body.replaceChildren();
+  const slice=shown.slice(page*size,(page+1)*size);
+  selected = slice.find(r=>r.key===selected?.key) || slice[0];
+  detail(selected);
+  for (const row of slice) {
+    const tr=element('tr'), td=element('td'), btn=element('button',row.name);
+    btn.title=row.name+' · '+row.group;
+    td.append(btn,element('small',row.group));
+    tr.append(td);
+    for (const [i,c] of row.cells.entries()) {
+      const td=element('td');
+      td.append(dot(c,model.runs[i]));
+      tr.append(td);
+    }
+    const mark = () => {
+      tr.classList.toggle('selected',row===selected);
+      btn.setAttribute('aria-pressed',String(row===selected));
+    };
+    tr.onclick=()=>{
+      body.querySelector('.selected button')?.setAttribute('aria-pressed','false');
+      body.querySelector('.selected')?.classList.remove('selected');
+      selected=row;
+      mark();detail(row);
+    };
+    mark();
+    body.append(tr);
+  }
+  $('back').disabled=!page;
+  $('next').disabled=(page+1)*size>=shown.length;
+  $('page').textContent=shown.length ? (page*size+1)+'–'+(page*size+slice.length)+' of '+shown.length+' tests' : 'No matching tests';
+}
+function refresh() {
+  const q=$('search').value.toLowerCase();
+  const key=$('filter').value;
+  shown=model.rows.filter(r=>(key==='all'||r.flags.includes(key)) &&
+    (r.name+' '+r.group).toLowerCase().includes(q));
+  for (const b of $('metrics').children) b.setAttribute('aria-pressed',String(b.dataset.id===key));
+  page=0;
+  show();
+}
+function render(input,demo=false) {
+  model=RunHistory.compare(input);
+  runs=input;
+  isDemo=demo;
+  selected=null;
+  $('sample').hidden=!demo;
+  $('search').value='';
+  $('filter').value='all';
+  $('message').hidden=true;
+  $('context').textContent=runs.length+' reports · '+model.totals.newFailure+' new failures · Latest run '+model.runs.at(-1);
+  const head=element('tr');
+  head.append(element('th','Test / class'));
+  model.runs.forEach((name,i)=>{
+    const th=element('th','R'+(i+1));
+    th.title=name;
+    head.append(th);
+  });
+  $('names').replaceChildren(head);
+  $('metrics').replaceChildren();
+  for (const key of ['all','failed','retry','absent','slow']) {
+    const btn=element('button',key==='all' ? 'Distinct tests' : filters[key]);
+    btn.dataset.id=key;
+    btn.append(element('b',model.totals[key]));
+    btn.onclick=()=>{ $('filter').value=key; refresh(); };
+    $('metrics').append(btn);
+  }
+  refresh();
+  document.querySelector('.viewport').scrollTop=0;
+  document.querySelector('.viewport').scrollLeft=1e6;
+}
+function reorder(focus) {
+  const panel=$('sequence');
+  panel.replaceChildren();
+  pending.forEach((r,i)=>{
+    const pair=element('div',undefined,'pair');
+    pair.append(element('span','R'+(i+1)+' · '+r.name));
+    for (const delta of [-1,1]) {
+      const btn=element('button',delta===-1?'↑':'↓'), j=i+delta;
+      btn.setAttribute('aria-label','Move '+r.name+(delta===1?' later':' earlier'));
+      btn.disabled=j<0 || j>=pending.length;
+      btn.onclick=()=>{ [pending[i],pending[j]]=[pending[j],pending[i]]; reorder(j); };
+      pair.append(btn);
+    }
+    panel.append(pair);
+  });
+  if (focus!==undefined) panel.children[focus].querySelector('button:enabled')?.focus();
+}
+async function load(files) {
+  const token=++generation;
+  $('message').hidden=false;
+  $('message').textContent='Reading XML…';
+  try {
+    const parsed=await JUnit.read(files);
+    if (generation===token) render(parsed);
+  } catch (err) {
+    if (generation===token) $('message').textContent=err.message+' Previous reports remain open.';
+  }
+}
+for (const [key,label] of Object.entries(filters)) $('filter').add(new Option(label,key));
+for (const [state,label] of Object.entries(RunHistory.labels)) {
+  const s=element('span');
+  s.append(dot({state}),label);
+  $('legend').append(s);
+}
+$('order').onclick=()=>{ pending=[...runs]; reorder(); $('ordering').showModal(); };
+$('reverse').onclick=()=>{ pending.reverse();reorder(); };
+$('cancel').onclick=()=>$('ordering').close();
+$('apply').onclick=()=>{ generation++; $('ordering').close(); render(pending,isDemo); };
+$('back').onclick=()=>{ page--;show(); };
+$('next').onclick=()=>{ page++;show(); };
+$('filter').onchange=$('search').oninput=refresh;
+$('info').onclick=()=>$('guide').showModal();
+$('close').onclick=()=>$('guide').close();
+$('example').onclick=()=>{
+  generation++;
+  render(Object.entries(sampleRuns).map(([name,data])=>JUnit.parse(name,data)),true);
+};
+$('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify(RunHistory.summary(model),null,2)],{type:'application/json'});
+  const a=element('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='suitegrid-summary.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+$('load').onclick=()=>$('files').click();
+$('files').onchange=e=>{ if (e.target.files.length) load([...e.target.files]); e.target.value=''; };
+document.ondragover=e=>{ e.preventDefault(); document.body.classList.add('drag'); };
+document.ondragleave=()=>document.body.classList.remove('drag');
+document.ondrop=e=>{ e.preventDefault(); document.body.classList.remove('drag'); load([...e.dataTransfer.files]); };
+$('example').click();
+</script>
+<style>
+#walk{margin:auto;padding:22px 0 18px;width:min(1380px,93%);--accent:#5744bc}
+#walk .walk-nav,#walk .walk-side,#walk .walk-line,#walk .walk-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#walk .walk-brand{font-size:21px;letter-spacing:-1px;font-weight:750}
+#walk .walk-nav{border-bottom:1px solid #20274720;padding-bottom:16px;margin-bottom:20px}
+#walk #step{color:var(--accent);font:bold 14px Consolas,monospace}
+#walk #forward{color:white;background:var(--accent);border-color:var(--accent)}
+#walk button{padding:9px 13px;font-size:14px}
+#walk h1{font-size:clamp(26px,3.4vw,38px);letter-spacing:-1.3px;line-height:1.17}
+#walk p{font-size:16px;margin-top:7px}
+.walking header,.walking footer{display:none}
+.walking .intro,.walking .bar,.walking .pair,.walking aside>strong:last-of-type{display:none}
+.walking #metrics{margin:5px 0 16px}
+.walking #metrics button{padding:10px 16px;opacity:1;cursor:default;pointer-events:none}
+.walking #metrics button[aria-pressed=true]{background:#efecff}
+.walking .layout{grid-template-columns:minmax(0,1fr) 286px;gap:14px}
+.walking .viewport{max-height:none}
+.walking #detail{padding:17px}
+.walking #detail h3{margin-top:9px}
+.walking .note{margin-bottom:0}
+.walking td,.walking th{min-width:32px;padding:12px 5px}
+.walking tr>*:first-child{min-width:173px;padding-left:14px}
+.walking tr>*:last-child{padding-right:12px}
+.walking .dot{width:26px;height:26px}
+.walking #legend{margin-top:14px}
+.walking #tableKey{font-size:13px;padding:14px 16px 16px;color:#626780;background:#f8f9fc;border-top:1px solid #e9eaf5}
+.walking #legend{gap:10px 15px;font-size:12px}
+@media(max-width:850px){.walking .layout{grid-template-columns:1fr}.walking #metrics button{padding:9px}.walking #metrics b{font-size:22px}}
+@media(max-width:660px){.walking #metrics{display:flex}.walking #metrics button{display:none}.walking #metrics button[aria-pressed=true]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%}.walking td,.walking th{min-width:28px;padding:8px 2px}.walking .dot{width:20px;height:20px}.walking tr>*:first-child{padding-left:8px;min-width:120px}.walking tr>*:nth-child(2),.walking tr>*:nth-child(3),.walking tr>*:nth-child(4){display:none}}
+@media(max-width:680px){#walk{padding:14px 0}.walk-nav #step{font-size:12px}#walk .walk-nav{gap:8px}#walk #exitTour{padding:7px 9px;font-size:13px}#walk .walk-brand{font-size:18px;gap:7px}#walk .walk-side{gap:6px}}
+</style>
+<div id="walk">
+<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><button id="exitTour">Open full app ↗</button></div></div>
+<div class="walk-line"><div aria-live="polite"><h1 id="tourTitle"></h1><p id="tourHint"></p></div>
+<div class="walk-side"><button id="previousStep">Back</button><button id="forward"></button></div></div>
+</div>
+<script>
+(()=>{
+  const tour = document.getElementById('walk');
+  document.body.prepend(tour);
+  tour.querySelector('.walk-brand').prepend(document.querySelector('header svg').cloneNode(true));
+  document.body.classList.add('walking');
+  const steps = [
+  [
+    "Two tests passed on retry.",
+    "Look for the amber arrows in R8. Both tests recorded a failed attempt.",
+    "Find missing tests →"
+  ],
+  [
+    "Two tests disappeared.",
+    "Both ran in R7. Neither appears in R8. Check the selected suite and shards.",
+    "Check timing →"
+  ],
+  [
+    "One pass got slower.",
+    "checksBalance took 5.46 s in R8. Its previous median was 1.82 s.",
+    "Start over ↺"
+  ]
+];
+  let n = 0;
+  function exit() {
+    document.body.classList.remove('walking');
+    tour.remove();
+    delete document.body.dataset.step;
+    document.querySelector('footer').prepend($('legend'));
+    $('tableKey').remove();
+    for (const btn of $('metrics').children) btn.disabled=false;
+    $('filter').value='all'; refresh();
+    window.scrollTo(0,0);
+    $('load').focus({preventScroll:true});
+  }
+  function update() {
+    const [title,hint,action] = steps[n];
+    $('step').textContent='DEMO   0'+(n+1)+' / 03';
+    $('tourTitle').textContent=title;
+    $('tourHint').textContent=hint;
+    $('forward').textContent=action;
+    $('previousStep').disabled=n===0;
+    document.body.dataset.step=String(n+1);
+    const key=['retry','absent','slow'][n];
+    $('filter').value=key;
+    refresh();
+    for (const btn of $('metrics').children) btn.disabled=true;
+    if (!document.getElementById('tableKey')) {
+      const keyBox=element('div','Sample history   ·   R1 to R8, oldest to newest');
+      keyBox.id='tableKey';
+      document.querySelector('.board').append(keyBox);
+      keyBox.append($('legend'));
+    }
+  }
+  $('exitTour').onclick=exit;
+  $('forward').onclick=()=>{ n=(n+1)%steps.length; update(); };
+  $('previousStep').onclick=()=>{ if(n>0)n--; update(); };
+  document.addEventListener('drop',()=>{ if(tour.isConnected)exit(); },{capture:true,once:true});
+  update();
+})();
+</script>
+
+</body></html>
+
+<!--
+MIT License
+
+Copyright (c) 2026 SuiteGrid contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->

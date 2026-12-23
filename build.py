@@ -15,11 +15,16 @@ def inline(match):
 
 pattern = r'<script src="src/([\w.-]+\.js)"></script>|<link rel="stylesheet" href="src/([\w.-]+\.css)">'
 doc = re.sub(pattern, inline, doc)
+args = sys.argv[1:]
+if args[:1] == ['--demo']:
+    args.pop(0)
+    tour = (root / 'examples' / 'walkthrough.html').read_text(encoding='utf-8')
+    doc = doc.replace('</body>', tour + '\n</body>')
 license_text = (root / 'LICENSE').read_text(encoding='utf-8')
 doc += '\n<!--\n' + license_text + '\n-->\n'
-if len(sys.argv) != 2:
-    raise SystemExit('Usage: python build.py OUT.html')
-out = Path(sys.argv[1])
+if len(args) != 1:
+    raise SystemExit('Usage: python build.py [--demo] OUT.html')
+out = Path(args[0])
 if out.resolve() == root / 'index.html':
     raise SystemExit('Choose an output outside the source file.')
 out.write_text(doc, encoding='utf-8')

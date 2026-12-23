@@ -1,0 +1,97 @@
+<style>
+#walk{margin:auto;padding:22px 0 18px;width:min(1380px,93%);--accent:#5744bc}
+#walk .walk-nav,#walk .walk-side,#walk .walk-line,#walk .walk-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#walk .walk-brand{font-size:21px;letter-spacing:-1px;font-weight:750}
+#walk .walk-nav{border-bottom:1px solid #20274720;padding-bottom:16px;margin-bottom:20px}
+#walk #step{color:var(--accent);font:bold 14px Consolas,monospace}
+#walk #forward{color:white;background:var(--accent);border-color:var(--accent)}
+#walk button{padding:9px 13px;font-size:14px}
+#walk h1{font-size:clamp(26px,3.4vw,38px);letter-spacing:-1.3px;line-height:1.17}
+#walk p{font-size:16px;margin-top:7px}
+.walking header,.walking footer{display:none}
+.walking .intro,.walking .bar,.walking .pair,.walking aside>strong:last-of-type{display:none}
+.walking #metrics{margin:5px 0 16px}
+.walking #metrics button{padding:10px 16px;opacity:1;cursor:default;pointer-events:none}
+.walking #metrics button[aria-pressed=true]{background:#efecff}
+.walking .layout{grid-template-columns:minmax(0,1fr) 286px;gap:14px}
+.walking .viewport{max-height:none}
+.walking #detail{padding:17px}
+.walking #detail h3{margin-top:9px}
+.walking .note{margin-bottom:0}
+.walking td,.walking th{min-width:32px;padding:12px 5px}
+.walking tr>*:first-child{min-width:173px;padding-left:14px}
+.walking tr>*:last-child{padding-right:12px}
+.walking .dot{width:26px;height:26px}
+.walking #legend{margin-top:14px}
+.walking #tableKey{font-size:13px;padding:14px 16px 16px;color:#626780;background:#f8f9fc;border-top:1px solid #e9eaf5}
+.walking #legend{gap:10px 15px;font-size:12px}
+@media(max-width:850px){.walking .layout{grid-template-columns:1fr}.walking #metrics button{padding:9px}.walking #metrics b{font-size:22px}}
+@media(max-width:660px){.walking #metrics{display:flex}.walking #metrics button{display:none}.walking #metrics button[aria-pressed=true]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%}.walking td,.walking th{min-width:28px;padding:8px 2px}.walking .dot{width:20px;height:20px}.walking tr>*:first-child{padding-left:8px;min-width:120px}.walking tr>*:nth-child(2),.walking tr>*:nth-child(3),.walking tr>*:nth-child(4){display:none}}
+@media(max-width:680px){#walk{padding:14px 0}.walk-nav #step{font-size:12px}#walk .walk-nav{gap:8px}#walk #exitTour{padding:7px 9px;font-size:13px}#walk .walk-brand{font-size:18px;gap:7px}#walk .walk-side{gap:6px}}
+</style>
+<div id="walk">
+<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><button id="exitTour">Open full app ↗</button></div></div>
+<div class="walk-line"><div aria-live="polite"><h1 id="tourTitle"></h1><p id="tourHint"></p></div>
+<div class="walk-side"><button id="previousStep">Back</button><button id="forward"></button></div></div>
+</div>
+<script>
+(()=>{
+  const tour = document.getElementById('walk');
+  document.body.prepend(tour);
+  tour.querySelector('.walk-brand').prepend(document.querySelector('header svg').cloneNode(true));
+  document.body.classList.add('walking');
+  const steps = [
+  [
+    "Two tests passed on retry.",
+    "Look for the amber arrows in R8. Both tests recorded a failed attempt.",
+    "Find missing tests →"
+  ],
+  [
+    "Two tests disappeared.",
+    "Both ran in R7. Neither appears in R8. Check the selected suite and shards.",
+    "Check timing →"
+  ],
+  [
+    "One pass got slower.",
+    "checksBalance took 5.46 s in R8. Its previous median was 1.82 s.",
+    "Start over ↺"
+  ]
+];
+  let n = 0;
+  function exit() {
+    document.body.classList.remove('walking');
+    tour.remove();
+    delete document.body.dataset.step;
+    document.querySelector('footer').prepend($('legend'));
+    $('tableKey').remove();
+    for (const btn of $('metrics').children) btn.disabled=false;
+    $('filter').value='all'; refresh();
+    window.scrollTo(0,0);
+    $('load').focus({preventScroll:true});
+  }
+  function update() {
+    const [title,hint,action] = steps[n];
+    $('step').textContent='DEMO   0'+(n+1)+' / 03';
+    $('tourTitle').textContent=title;
+    $('tourHint').textContent=hint;
+    $('forward').textContent=action;
+    $('previousStep').disabled=n===0;
+    document.body.dataset.step=String(n+1);
+    const key=['retry','absent','slow'][n];
+    $('filter').value=key;
+    refresh();
+    for (const btn of $('metrics').children) btn.disabled=true;
+    if (!document.getElementById('tableKey')) {
+      const keyBox=element('div','Sample history   ·   R1 to R8, oldest to newest');
+      keyBox.id='tableKey';
+      document.querySelector('.board').append(keyBox);
+      keyBox.append($('legend'));
+    }
+  }
+  $('exitTour').onclick=exit;
+  $('forward').onclick=()=>{ n=(n+1)%steps.length; update(); };
+  $('previousStep').onclick=()=>{ if(n>0)n--; update(); };
+  document.addEventListener('drop',()=>{ if(tour.isConnected)exit(); },{capture:true,once:true});
+  update();
+})();
+</script>

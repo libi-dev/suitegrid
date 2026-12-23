@@ -59,6 +59,20 @@ with sync_playwright() as pw:
         assert 'report-10.xml' in page.inner_text('#context')
     load(file('none.xml','<testsuite/>'))
     assert page.locator('#matrix tr').count()==0
+    page.goto((root / 'docs/demo.html').as_uri())
+    page.set_viewport_size({'width':375, 'height':812})
+    assert page.evaluate('document.documentElement.scrollWidth <= 375')
+    page.set_viewport_size({'width':1024, 'height':720})
+    for key, count in [('retry', 2), ('absent', 2), ('slow', 1)]:
+        assert page.locator('#filter').input_value() == key
+        assert page.locator('#matrix tr').count() == count
+        if key == 'slow':
+            assert '5.46' in page.inner_text('#tourHint')
+            assert '1.82' in page.inner_text('#detail')
+        page.click('#forward')
+    page.click('#exitTour')
+    assert page.locator('#metrics button:enabled').count() == 5
+    assert page.locator('#filter').input_value() == 'all'
     assert not errors, errors
     browser.close()
     print(source.name, 'passed offline browser checks')
