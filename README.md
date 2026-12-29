@@ -1,47 +1,69 @@
 # SuiteGrid
 
-**Find the tests that passed only after a retry.** Compare JUnit XML reports side by side in your browser, spot missing tests and see which passing tests got slower. Runs offline with no CI integration.
+**Compare JUnit XML reports across CI runs.** See which tests needed a retry, which disappeared, and which still pass but take longer.
 
-[Interactive demo](docs/demo.html) · [Example reports](examples) · [Full matrix](docs/preview.png) · [Scoring rules](docs/guide.md) · [MIT](LICENSE)
+[**Try the guided demo**](https://libi-dev.github.io/suitegrid/demo.html) · [Open the viewer](https://libi-dev.github.io/suitegrid/) · [Download one offline HTML file](https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid.html)
 
-![SuiteGrid compares eight JUnit reports, showing two passes on retry, two missing tests and one slow pass.](docs/demo.gif)
+[![Checks](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml/badge.svg)](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml) · [MIT license](LICENSE) · [Releases](https://github.com/libi-dev/suitegrid/releases) · [How results are calculated](docs/guide.md)
 
-## Read eight runs in three steps
+[![Three views of the same eight JUnit runs showing retry markers, missing tests and a slow pass with the underlying XML](docs/demo.gif)](https://libi-dev.github.io/suitegrid/demo.html)
 
-Download [demo.html](docs/demo.html) and open it locally. The walkthrough uses **24 test identities across eight sample reports**. The last column, R8, is the newest.
+## What changed since the last build?
 
-| Select | What to look for |
-| --- | --- |
-| **Passed on retry** | `refreshesToken` and `loadsNextPage` passed in R8 after a recorded failed attempt. |
-| **Missing in latest** | `exportsReceipt` and `keepsFilters` ran in R7 and vanished in R8. Check the suite selection or shard coverage. |
-| **Slow passes** | `checksBalance` passed in 5.46 seconds. Its previous median was 1.82 seconds. |
+The [interactive walkthrough](https://libi-dev.github.io/suitegrid/demo.html) starts with eight synthetic reports and 24 test IDs. Click a row to see its XML in the last two runs. The newest run is on the right.
 
-Choose **Open full app** and select a test to inspect its history. The same file can compare your own reports.
+| In the latest run | What the reports show | Where to look next |
+| --- | --- | --- |
+| **2 passed on retry** | `loadsNextPage` and `refreshesToken` both have a `flakyFailure` tag. | Inspect the first attempt before trusting the final pass. |
+| **2 went missing** | `exportsReceipt` and `keepsFilters` were in R7 and are absent from R8. | Check filters, renamed tests and shard coverage. A skipped test still has a record. |
+| **1 took 3× as long** | `checksBalance` went from a median of 1.82 s to 5.46 s. | Compare the test environment and recent code changes. |
 
-## Compare your builds
+Choose **Open full app** to explore all 24 IDs. Try the **Duplicate IDs** filter to see why two records for `updatesAvatar` need a closer look.
 
-1. Drop in **one complete UTF-8 JUnit XML file per run**. Use comparable suites. Separate shards of one build can look like missing tests.
-2. Check **Run order**. Files start in numeric filename order, so `run-2.xml` comes before `run-10.xml`. Move the newest run to the right.
-3. Filter the matrix or search by class and test name. Select **Export JSON** to save the full history, including rows hidden by filters.
+## Compare your own reports
 
-The app handles up to **30 files, 20 MiB total and 50,000 test cases**. Open `index.html` from the extracted source to use the viewer without the walkthrough.
+1. [Open SuiteGrid](https://libi-dev.github.io/suitegrid/) or save [SuiteGrid.html](https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid.html) and open it in your browser. No server, account or CI configuration is needed.
+2. Drop in **one complete JUnit XML file per run**. Compare the same suite across builds. Separate shards of one build can make tests appear to disappear.
+3. Check **Run order**. Filenames sort numerically, so `run-2.xml` comes before `run-10.xml`. Move the newest report to the right.
+4. Select a count to filter the grid, search by test or class, and click a row to inspect its history. **Export JSON** saves the full comparison, including filtered-out rows.
 
-## How SuiteGrid reads a retry
+To reproduce the demo with the file picker, [download the eight sample reports](https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid-examples.zip), extract the ZIP and select all eight XML files together.
 
-This is the actual [R8 sample](examples/run-488.xml) for one passing test.
+[View the full matrix](docs/preview.png) · [Browse the sample XML](examples) · [Read the guide](docs/guide.md)
+
+## Why a passing test can hide a retry
+
+Compare [run 487](examples/run-487.xml) with [run 488](examples/run-488.xml). This test finished successfully in both runs. Only the second records a failed attempt.
 
 ```xml
-<testcase classname="SessionTest" name="refreshesToken" time="0.51">
+<!-- run-487.xml -->
+<testcase classname="CatalogTest" name="loadsNextPage" time="0.97"/>
+
+<!-- run-488.xml -->
+<testcase classname="CatalogTest" name="loadsNextPage" time="0.88">
   <flakyFailure/>
 </testcase>
 ```
 
-The `flakyFailure` marker records a failed attempt. A failure in one build and a pass in another could simply mean the code changed. SuiteGrid requires explicit retry evidence and marks duplicate IDs separately.
+SuiteGrid checks for explicit retry markers. A failure yesterday followed by a pass today could simply mean someone fixed the test. Duplicate IDs within a run are marked ambiguous.
 
-The slow-pass filter needs at least three earlier clean timings. It flags a clean pass that took at least twice the previous median and at least half a second longer. [See the exact rules and supported tags](docs/guide.md).
+The **Slow passes** filter uses at least three prior clean timings. A pass must take at least twice the previous median and at least 0.5 seconds longer to qualify.
 
-## Privacy and contributions
+## Privacy and limits
 
-Reports stay in the browser. The JSON export omits logs, failure messages and stack traces. It includes filenames and test identities, so inspect those before sharing.
+- The viewer reads files in your browser. For sensitive reports, use the standalone HTML file offline.
+- JSON exports include filenames, test names, groups, timings and outcomes. They omit logs, failure messages and stack traces. Review identifiers before sharing.
+- Load up to **30 UTF-8 XML files, 20 MiB total, and 50,000 test cases**. JUnit producers vary. Unknown result tags can appear as passes. See the [supported markers and matching rules](docs/guide.md).
 
-If your runner records retries differently, a small synthetic XML example and the expected result help extend support. [Build and test SuiteGrid](docs/guide.md#development).
+## Build and contribute
+
+Open `index.html` directly from the source checkout. To test and build a standalone copy, use Node.js 20+ and Python 3.10+.
+
+```sh
+node --test tests/history.test.cjs
+python build.py SuiteGrid.html
+```
+
+Does your runner represent retries differently? [Open an issue](https://github.com/libi-dev/suitegrid/issues/new?template=report-format.md) with a tiny synthetic example and the expected outcome. Please leave real CI artifacts and private logs out of issues.
+
+[Browser tests and development guide](docs/guide.md#development) · [MIT license](LICENSE)

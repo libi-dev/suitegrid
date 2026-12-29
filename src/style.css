@@ -1,6 +1,8 @@
 :root{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#212039;background:#f6f7fa;--line:#e3e5ef;--dim:#676b81;--ink:#5c49c9}
 *{box-sizing:border-box}
 body,p,h1,h2,h3{margin:0}
+a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+a:hover{color:#3821ae}
 body.drag{outline:4px dashed var(--ink);outline-offset:-6px}
 .shell{width:min(1380px,93%);margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}
@@ -8,6 +10,7 @@ header .shell,.intro,.bar,footer,.pair{display:flex;justify-content:space-betwee
 header .shell{padding:16px 0}
 strong,h1,.buttons,.tag,#legend,#legend span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 header strong{font-size:22px;letter-spacing:-.8px}
+@media(max-width:480px){header .buttons{width:100%}header .buttons :is(button,a){font-size:12px}header .buttons button{padding:8px}header .buttons a{margin-right:auto}}
 button,select,input{font:inherit;color:inherit;border:1px solid #d8dae8;border-radius:8px;padding:9px 13px;background:white;max-width:100%}
 button,select{cursor:pointer;font-weight:550}
 button:hover:not(:disabled){border-color:#9382ee;background:#f6f3ff}

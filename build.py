@@ -20,6 +20,8 @@ if args[:1] == ['--demo']:
     args.pop(0)
     tour = (root / 'examples' / 'walkthrough.html').read_text(encoding='utf-8')
     doc = doc.replace('</body>', tour + '\n</body>')
+    doc = doc.replace('<title>SuiteGrid · Compare JUnit XML reports</title>',
+                      '<title>SuiteGrid demo · Explore eight JUnit runs</title>')
 license_text = (root / 'LICENSE').read_text(encoding='utf-8')
 doc += '\n<!--\n' + license_text + '\n-->\n'
 if len(args) != 1:
@@ -27,4 +29,4 @@ if len(args) != 1:
 out = Path(args[0])
 if out.resolve() == root / 'index.html':
     raise SystemExit('Choose an output outside the source file.')
-out.write_text(doc, encoding='utf-8')
+out.write_text(doc, encoding='utf-8', newline='\n')

@@ -21,10 +21,24 @@ with sync_playwright() as pw:
     assert page.evaluate('document.documentElement.scrollWidth <= 390'), 'mobile overflow'
     page.set_viewport_size({'width':1360, 'height':1000})
     import json
+    # The demo, downloadable reports and app must all tell the same story.
+    fixtures = sorted((root / 'examples').glob('run-*.xml'))
+    samples = page.evaluate('sampleRuns')
+    assert samples == {f.name: f.read_text(encoding='utf-8').strip() for f in fixtures}
+    expected = dict(all=24, failed=3, newFailure=2, retry=2, slow=1, absent=2, duplicate=1, skipped=1)
+    assert page.evaluate('model.totals') == expected
+    page.set_input_files('#files', list(reversed(fixtures)))
+    page.locator('#sample[hidden]').wait_for(state='attached')
+    assert page.evaluate('model.runs') == [f.name for f in fixtures]
+    assert page.evaluate('model.totals') == expected
     assert page.locator('#matrix tr').count() == 8
     assert page.inner_text('button[data-id=retry] b') == '2'
     page.click('button[data-id=retry]')
     assert page.locator('#matrix tr').count() == 2
+    with page.expect_download() as export:
+        page.click('#export')
+    full = json.loads(export.value.path().read_text(encoding='utf-8'))
+    assert full['totals'] == expected and len(full['tests']) == 24
     page.click('#matrix tr:nth-child(2) button')
     assert page.inner_text('#matrix tr:nth-child(2) button') == page.inner_text('#detail h3')
     page.click('#order')
@@ -35,7 +49,7 @@ with sync_playwright() as pw:
         return {'name':name, 'mimeType':'text/xml', 'buffer':contents.encode('utf-8')}
     def load(*files):
         page.set_input_files('#files', list(files))
-        page.wait_for_function("document.getElementById('message').textContent !== 'Reading XML…' || document.getElementById('message').hidden")
+        page.locator('#message:visible').filter(has_text='Reading XML…').wait_for(state='hidden')
     load(file('report-10.xml','''<j:testsuites xmlns:j="urn:reports"><j:testsuite name="main">
       <j:testcase classname="t" name="pay" time="0.1"><j:failure>private log</j:failure><j:rerunFailure/></j:testcase>
       <j:testcase name="&lt;img src=x&gt;"><j:flakyError/></j:testcase>
@@ -63,14 +77,21 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width':375, 'height':812})
     assert page.evaluate('document.documentElement.scrollWidth <= 375')
     page.set_viewport_size({'width':1024, 'height':720})
+    assert 'flakyFailure' in page.inner_text('#evidence mark')
+    page.click('#matrix tr:nth-child(2) button')
+    assert 'refreshesToken' in page.inner_text('#evidence')
     for key, count in [('retry', 2), ('absent', 2), ('slow', 1)]:
         assert page.locator('#filter').input_value() == key
         assert page.locator('#matrix tr').count() == count
+        if key == 'absent':
+            assert 'No matching test case' in page.inner_text('#evidence')
         if key == 'slow':
+            assert 'time="5.46"' in page.inner_text('#evidence')
             assert '5.46' in page.inner_text('#tourHint')
             assert '1.82' in page.inner_text('#detail')
         page.click('#forward')
     page.click('#exitTour')
+    assert not page.locator('#evidence').count()
     assert page.locator('#metrics button:enabled').count() == 5
     assert page.locator('#filter').input_value() == 'all'
     assert not errors, errors

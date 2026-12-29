@@ -1,0 +1,31 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test report comparison and offline viewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test grouping, outcomes, timing and JSON export
+        run: node --test tests/history.test.cjs
+      - name: Check that the hosted files match the source
+        run: |
+          python3 build.py docs/index.html
+          python3 build.py --demo docs/demo.html
+          git diff --exit-code -- docs/index.html docs/demo.html
+      - name: Install browser test tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r tests/requirements.txt
+      - name: Test imports, downloads and the walkthrough in offline Chrome
+        run: .venv/bin/python tests/browser.py docs/index.html

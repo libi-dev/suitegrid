@@ -25,12 +25,23 @@
 .walking #legend{margin-top:14px}
 .walking #tableKey{font-size:13px;padding:14px 16px 16px;color:#626780;background:#f8f9fc;border-top:1px solid #e9eaf5}
 .walking #legend{gap:10px 15px;font-size:12px}
+#evidence{border-top:1px solid var(--line);padding:13px 16px 16px}
+#evidence h2{font-size:14px;margin-bottom:10px}
+#evidence pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#22213c;color:#eeeefe;padding:12px 14px;border-radius:9px;font:13px/1.55 Consolas,monospace;margin:0}
+#evidence code{display:block;font:inherit}
+#evidence code+code{margin-top:8px}
+#evidence b{color:#c4b8ff}
+#evidence mark{background:#ffe09a;color:#432909;border-radius:3px}
+.walking #tableKey{padding:10px 15px}
+.walking #detail .note{margin-bottom:0}
+.walking .board{min-width:0}
+@media(max-width:480px){#walk .walk-nav{margin-bottom:14px}#walk .walk-side{flex-wrap:wrap}#walk .walk-brand svg{width:26px}#walk .walk-brand{font-size:16px}#walk .walk-nav #step{display:none}#evidence{padding:10px}#evidence pre{font-size:12px;padding:10px}}
 @media(max-width:850px){.walking .layout{grid-template-columns:1fr}.walking #metrics button{padding:9px}.walking #metrics b{font-size:22px}}
 @media(max-width:660px){.walking #metrics{display:flex}.walking #metrics button{display:none}.walking #metrics button[aria-pressed=true]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%}.walking td,.walking th{min-width:28px;padding:8px 2px}.walking .dot{width:20px;height:20px}.walking tr>*:first-child{padding-left:8px;min-width:120px}.walking tr>*:nth-child(2),.walking tr>*:nth-child(3),.walking tr>*:nth-child(4){display:none}}
 @media(max-width:680px){#walk{padding:14px 0}.walk-nav #step{font-size:12px}#walk .walk-nav{gap:8px}#walk #exitTour{padding:7px 9px;font-size:13px}#walk .walk-brand{font-size:18px;gap:7px}#walk .walk-side{gap:6px}}
 </style>
 <div id="walk">
-<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><button id="exitTour">Open full app ↗</button></div></div>
+<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><a href="https://github.com/libi-dev/suitegrid">GitHub ↗</a><button id="exitTour">Open full app</button></div></div>
 <div class="walk-line"><div aria-live="polite"><h1 id="tourTitle"></h1><p id="tourHint"></p></div>
 <div class="walk-side"><button id="previousStep">Back</button><button id="forward"></button></div></div>
 </div>
@@ -58,9 +69,37 @@
   ]
 ];
   let n = 0;
+  // Compare only the two synthetic reports. Never include user files in the tour.
+  const sample = Object.entries(sampleRuns).slice(-2).map(([name,xml])=>({
+    name, cases:Array.from(new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('testcase'))
+  }));
+  const evidence=element('section');
+  evidence.id='evidence';
+  evidence.setAttribute('aria-live','polite');
+  document.querySelector('.board').append(evidence);
+  function explain() {
+    const code=element('pre');
+    evidence.replaceChildren(element('h2','Sample XML · '+selected.name),code);
+    for (const [i,run] of sample.entries()) {
+      const test=run.cases.find(c=>c.getAttribute('name')===selected.name && c.getAttribute('classname')===selected.group);
+      const line=element('code');
+      line.append(element('b','R'+(7+i)+' · '+run.name+'\n'));
+      if (test) {
+        const xml=new XMLSerializer().serializeToString(test)
+          .replace('><flakyFailure/>','>\n  <flakyFailure/>\n');
+        for(const part of xml.split(/(<flakyFailure\s*\/>|time="[^"]+")/g)){
+          line.append(part.startsWith(n===2?'time=':'<flakyFailure') ? element('mark',part) : part);
+        }
+      } else line.append(element('mark','No matching test case in this report.'));
+      code.append(line);
+    }
+  }
+  $('matrix').addEventListener('click',explain);
   function exit() {
     document.body.classList.remove('walking');
     tour.remove();
+    $('matrix').removeEventListener('click',explain);
+    evidence.remove();
     delete document.body.dataset.step;
     document.querySelector('footer').prepend($('legend'));
     $('tableKey').remove();
@@ -80,9 +119,10 @@
     const key=['retry','absent','slow'][n];
     $('filter').value=key;
     refresh();
+    explain();
     for (const btn of $('metrics').children) btn.disabled=true;
     if (!document.getElementById('tableKey')) {
-      const keyBox=element('div','Sample history   ·   R1 to R8, oldest to newest');
+      const keyBox=element('div','Eight sample runs · R8 is the newest');
       keyBox.id='tableKey';
       document.querySelector('.board').append(keyBox);
       keyBox.append($('legend'));

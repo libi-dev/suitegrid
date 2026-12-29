@@ -2,11 +2,17 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>SuiteGrid · JUnit history</title>
-<meta name="description" content="Compare JUnit XML reports in an offline browser. Find tests that passed on retry, disappeared between runs or slowed down in CI.">
+<title>SuiteGrid demo · Explore eight JUnit runs</title>
+<meta name="description" content="Compare JUnit XML reports across CI runs. Find tests that passed on retry, went missing or got slower. Runs locally in your browser.">
+<meta property="og:title" content="SuiteGrid · Compare JUnit XML reports">
+<meta property="og:description" content="Explore eight CI runs, inspect retry markers and compare test timings. No upload or setup.">
+<meta property="og:image" content="https://libi-dev.github.io/suitegrid/social-preview.png">
+<meta name="theme-color" content="#5744bc">
 <style>:root{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#212039;background:#f6f7fa;--line:#e3e5ef;--dim:#676b81;--ink:#5c49c9}
 *{box-sizing:border-box}
 body,p,h1,h2,h3{margin:0}
+a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+a:hover{color:#3821ae}
 body.drag{outline:4px dashed var(--ink);outline-offset:-6px}
 .shell{width:min(1380px,93%);margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}
@@ -14,6 +20,7 @@ header .shell,.intro,.bar,footer,.pair{display:flex;justify-content:space-betwee
 header .shell{padding:16px 0}
 strong,h1,.buttons,.tag,#legend,#legend span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 header strong{font-size:22px;letter-spacing:-.8px}
+@media(max-width:480px){header .buttons{width:100%}header .buttons :is(button,a){font-size:12px}header .buttons button{padding:8px}header .buttons a{margin-right:auto}}
 button,select,input{font:inherit;color:inherit;border:1px solid #d8dae8;border-radius:8px;padding:9px 13px;background:white;max-width:100%}
 button,select{cursor:pointer;font-weight:550}
 button:hover:not(:disabled){border-color:#9382ee;background:#f6f3ff}
@@ -87,7 +94,7 @@ dialog .buttons{margin-top:15px;justify-content:flex-end}
 </head><body>
 <header><div class="shell">
 <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#6351d6"/><path d="M8 8h7v7H8zm11 0h7v7h-7zM8 19h7v7H8z" fill="white"/><circle cx="22.5" cy="22.5" r="3.8" fill="#b7ffb8"/></svg>SuiteGrid</strong>
-<div class="buttons"><span class="tag">Local only</span><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
+<div class="buttons"><span class="tag">Local only</span><a id="tourLink" href="https://libi-dev.github.io/suitegrid/demo.html" target="_blank" rel="noopener noreferrer">Guided demo</a><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
 </div></header>
 <main class="shell">
 <div class="intro"><div><h1>Test history <span class="tag" id="sample">Example</span></h1>
@@ -103,7 +110,8 @@ dialog .buttons{margin-top:15px;justify-content:flex-end}
 </section>
 <aside id="detail" aria-label="Selected test"></aside>
 </div>
-<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small></footer>
+<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small>
+<div class="buttons"><a href="https://github.com/libi-dev/suitegrid">GitHub ↗</a><a href="https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid.html">Download offline</a></div></footer>
 </main>
 <dialog id="ordering"><h2>Run order</h2><p>Oldest first. Initial order uses the numbers in filenames. Each file represents one complete run.</p><div id="sequence"></div><div class="buttons"><button id="reverse">Reverse</button><button id="cancel">Cancel</button><button class="solid" id="apply">Apply order</button></div></dialog>
 <dialog id="guide"><h2>Reading the grid</h2><p>Load one complete JUnit XML file per run. Place the newest on the right. Use Run order to correct the filename order. R1 is always the first report.</p>
@@ -455,12 +463,23 @@ $('example').click();
 .walking #legend{margin-top:14px}
 .walking #tableKey{font-size:13px;padding:14px 16px 16px;color:#626780;background:#f8f9fc;border-top:1px solid #e9eaf5}
 .walking #legend{gap:10px 15px;font-size:12px}
+#evidence{border-top:1px solid var(--line);padding:13px 16px 16px}
+#evidence h2{font-size:14px;margin-bottom:10px}
+#evidence pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#22213c;color:#eeeefe;padding:12px 14px;border-radius:9px;font:13px/1.55 Consolas,monospace;margin:0}
+#evidence code{display:block;font:inherit}
+#evidence code+code{margin-top:8px}
+#evidence b{color:#c4b8ff}
+#evidence mark{background:#ffe09a;color:#432909;border-radius:3px}
+.walking #tableKey{padding:10px 15px}
+.walking #detail .note{margin-bottom:0}
+.walking .board{min-width:0}
+@media(max-width:480px){#walk .walk-nav{margin-bottom:14px}#walk .walk-side{flex-wrap:wrap}#walk .walk-brand svg{width:26px}#walk .walk-brand{font-size:16px}#walk .walk-nav #step{display:none}#evidence{padding:10px}#evidence pre{font-size:12px;padding:10px}}
 @media(max-width:850px){.walking .layout{grid-template-columns:1fr}.walking #metrics button{padding:9px}.walking #metrics b{font-size:22px}}
 @media(max-width:660px){.walking #metrics{display:flex}.walking #metrics button{display:none}.walking #metrics button[aria-pressed=true]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%}.walking td,.walking th{min-width:28px;padding:8px 2px}.walking .dot{width:20px;height:20px}.walking tr>*:first-child{padding-left:8px;min-width:120px}.walking tr>*:nth-child(2),.walking tr>*:nth-child(3),.walking tr>*:nth-child(4){display:none}}
 @media(max-width:680px){#walk{padding:14px 0}.walk-nav #step{font-size:12px}#walk .walk-nav{gap:8px}#walk #exitTour{padding:7px 9px;font-size:13px}#walk .walk-brand{font-size:18px;gap:7px}#walk .walk-side{gap:6px}}
 </style>
 <div id="walk">
-<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><button id="exitTour">Open full app ↗</button></div></div>
+<div class="walk-nav"><div class="walk-brand">SuiteGrid</div><div class="walk-side"><span id="step"></span><a href="https://github.com/libi-dev/suitegrid">GitHub ↗</a><button id="exitTour">Open full app</button></div></div>
 <div class="walk-line"><div aria-live="polite"><h1 id="tourTitle"></h1><p id="tourHint"></p></div>
 <div class="walk-side"><button id="previousStep">Back</button><button id="forward"></button></div></div>
 </div>
@@ -488,9 +507,37 @@ $('example').click();
   ]
 ];
   let n = 0;
+  // Compare only the two synthetic reports. Never include user files in the tour.
+  const sample = Object.entries(sampleRuns).slice(-2).map(([name,xml])=>({
+    name, cases:Array.from(new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('testcase'))
+  }));
+  const evidence=element('section');
+  evidence.id='evidence';
+  evidence.setAttribute('aria-live','polite');
+  document.querySelector('.board').append(evidence);
+  function explain() {
+    const code=element('pre');
+    evidence.replaceChildren(element('h2','Sample XML · '+selected.name),code);
+    for (const [i,run] of sample.entries()) {
+      const test=run.cases.find(c=>c.getAttribute('name')===selected.name && c.getAttribute('classname')===selected.group);
+      const line=element('code');
+      line.append(element('b','R'+(7+i)+' · '+run.name+'\n'));
+      if (test) {
+        const xml=new XMLSerializer().serializeToString(test)
+          .replace('><flakyFailure/>','>\n  <flakyFailure/>\n');
+        for(const part of xml.split(/(<flakyFailure\s*\/>|time="[^"]+")/g)){
+          line.append(part.startsWith(n===2?'time=':'<flakyFailure') ? element('mark',part) : part);
+        }
+      } else line.append(element('mark','No matching test case in this report.'));
+      code.append(line);
+    }
+  }
+  $('matrix').addEventListener('click',explain);
   function exit() {
     document.body.classList.remove('walking');
     tour.remove();
+    $('matrix').removeEventListener('click',explain);
+    evidence.remove();
     delete document.body.dataset.step;
     document.querySelector('footer').prepend($('legend'));
     $('tableKey').remove();
@@ -510,9 +557,10 @@ $('example').click();
     const key=['retry','absent','slow'][n];
     $('filter').value=key;
     refresh();
+    explain();
     for (const btn of $('metrics').children) btn.disabled=true;
     if (!document.getElementById('tableKey')) {
-      const keyBox=element('div','Sample history   ·   R1 to R8, oldest to newest');
+      const keyBox=element('div','Eight sample runs · R8 is the newest');
       keyBox.id='tableKey';
       document.querySelector('.board').append(keyBox);
       keyBox.append($('legend'));

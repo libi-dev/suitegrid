@@ -1,16 +1,23 @@
 {
-  "description": "Compare JUnit XML reports in an offline browser. Find tests that passed on retry, disappeared between runs or slowed down in CI.",
+  "description": "Compare JUnit XML reports across CI runs. Spot tests that passed on retry, went missing or got slower in an interactive grid. One HTML file, fully offline.",
+  "homepage": "https://libi-dev.github.io/suitegrid/",
   "topics": [
     "junit",
     "junit-xml",
+    "junit-report",
     "test-report",
     "flaky-tests",
+    "test-results",
+    "test-analysis",
     "test-automation",
     "continuous-integration",
     "maven-surefire",
     "testing-tools",
+    "software-testing",
+    "developer-tools",
     "data-visualization",
-    "offline",
+    "offline-first",
+    "local-first",
     "javascript",
     "zero-dependencies"
   ]

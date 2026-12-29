@@ -2,13 +2,17 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>SuiteGrid · JUnit history</title>
-<meta name="description" content="Compare JUnit XML reports in an offline browser. Find tests that passed on retry, disappeared between runs or slowed down in CI.">
+<title>SuiteGrid · Compare JUnit XML reports</title>
+<meta name="description" content="Compare JUnit XML reports across CI runs. Find tests that passed on retry, went missing or got slower. Runs locally in your browser.">
+<meta property="og:title" content="SuiteGrid · Compare JUnit XML reports">
+<meta property="og:description" content="Explore eight CI runs, inspect retry markers and compare test timings. No upload or setup.">
+<meta property="og:image" content="https://libi-dev.github.io/suitegrid/social-preview.png">
+<meta name="theme-color" content="#5744bc">
 <link rel="stylesheet" href="src/style.css">
 </head><body>
 <header><div class="shell">
 <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#6351d6"/><path d="M8 8h7v7H8zm11 0h7v7h-7zM8 19h7v7H8z" fill="white"/><circle cx="22.5" cy="22.5" r="3.8" fill="#b7ffb8"/></svg>SuiteGrid</strong>
-<div class="buttons"><span class="tag">Local only</span><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
+<div class="buttons"><span class="tag">Local only</span><a id="tourLink" href="https://libi-dev.github.io/suitegrid/demo.html" target="_blank" rel="noopener noreferrer">Guided demo</a><button id="info">Reading the grid</button><button id="load" class="solid">Open XML files ↑</button><input type="file" id="files" accept=".xml" multiple hidden></div>
 </div></header>
 <main class="shell">
 <div class="intro"><div><h1>Test history <span class="tag" id="sample">Example</span></h1>
@@ -24,7 +28,8 @@
 </section>
 <aside id="detail" aria-label="Selected test"></aside>
 </div>
-<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small></footer>
+<footer><div id="legend"></div><small>Drop 1–30 JUnit XML files anywhere · 20 MiB total · One file per run</small>
+<div class="buttons"><a href="https://github.com/libi-dev/suitegrid">GitHub ↗</a><a href="https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid.html">Download offline</a></div></footer>
 </main>
 <dialog id="ordering"><h2>Run order</h2><p>Oldest first. Initial order uses the numbers in filenames. Each file represents one complete run.</p><div id="sequence"></div><div class="buttons"><button id="reverse">Reverse</button><button id="cancel">Cancel</button><button class="solid" id="apply">Apply order</button></div></dialog>
 <dialog id="guide"><h2>Reading the grid</h2><p>Load one complete JUnit XML file per run. Place the newest on the right. Use Run order to correct the filename order. R1 is always the first report.</p>
