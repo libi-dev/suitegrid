@@ -1,0 +1,14 @@
+<testsuites name="" tests="3" failures="1" skipped="1" errors="0">
+  <testsuite name="sample.spec.js" tests="3" failures="1" skipped="1" errors="0">
+    <testcase name="ok" classname="sample.spec.js" />
+    <testcase name="fail" classname="sample.spec.js">
+      <failure />
+    </testcase>
+    <testcase name="skip" classname="sample.spec.js">
+      <properties>
+        <property name="skip" />
+      </properties>
+      <skipped />
+    </testcase>
+  </testsuite>
+</testsuites>

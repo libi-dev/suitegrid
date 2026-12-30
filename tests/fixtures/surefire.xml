@@ -1,0 +1,24 @@
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="SampleTest" tests="8" errors="2" skipped="1" failures="3">
+  <properties />
+  <testcase name="ok" classname="SampleTest" />
+  <testcase name="fail" classname="SampleTest">
+    <failure />
+    <rerunFailure>
+      <stackTrace />
+    </rerunFailure>
+  </testcase>
+  <testcase name="skip" classname="SampleTest">
+    <skipped />
+  </testcase>
+  <testcase name="error" classname="SampleTest">
+    <error />
+    <rerunError>
+      <stackTrace />
+    </rerunError>
+  </testcase>
+  <testcase name="retry" classname="SampleTest">
+    <flakyFailure>
+      <stackTrace />
+    </flakyFailure>
+  </testcase>
+</testsuite>

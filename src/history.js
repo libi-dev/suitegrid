@@ -2,7 +2,7 @@
 const RunHistory = (() => {
   const labels = {
     pass:'Passed', retry:'Passed on retry', fail:'Failed', error:'Error',
-    skip:'Skipped', duplicate:'Duplicate ID', absent:'Not in report'
+    skip:'Skipped', unknown:'Unknown', duplicate:'Duplicate ID', absent:'Not in report'
   };
   const failed = s => s === 'fail' || s === 'error';
   const passed = s => s === 'pass' || s === 'retry';
@@ -20,11 +20,12 @@ const RunHistory = (() => {
         if (!registry.has(key)) registry.set(key,{key,name,group,cells:Array(runs.length).fill(null)});
         const cells = registry.get(key).cells;
         const prev = cells[i];
-        cells[i] = prev ? {state:'duplicate',count:(prev.count||1)+1,seconds:null} : entry;
+        cells[i] = prev ? {state:'duplicate',count:(prev.count||1)+1,seconds:null,
+          unsupported:prev.unsupported || entry.unsupported} : entry;
       }
     }
     const rows = [...registry.values()];
-    const totals = {all:rows.length,failed:0,newFailure:0,retry:0,slow:0,absent:0,duplicate:0,skipped:0};
+    const totals = {all:rows.length,failed:0,newFailure:0,retry:0,slow:0,absent:0,duplicate:0,skipped:0,unknown:0};
     for (const row of rows) {
       const cells = row.cells;
       const latest = cells.at(-1), prev = cells.at(-2);
@@ -36,6 +37,7 @@ const RunHistory = (() => {
         note('failed');
         if (passed(prev?.state)) note('newFailure');
       }
+      if (cells.some(c=>c?.state==='unknown' || c?.unsupported)) note('unknown');
       if (state==='retry') note('retry');
       if (state==='absent') note('absent');
       if (state==='skip') note('skipped');
@@ -45,15 +47,15 @@ const RunHistory = (() => {
       if (state==='pass' && row.baseline!==null && Number.isFinite(latest.seconds) &&
           latest.seconds >= row.baseline*2 && latest.seconds-row.baseline >= 0.5) note('slow');
     }
-    const priority = r=>r.flags.includes('newFailure') ? 0 : failed(r.latest) ? 1 : r.latest==='retry' ? 2 :
-      r.latest==='absent' ? 3 : r.flags.includes('duplicate') ? 4 : r.flags.includes('slow') ? 5 : r.latest==='skip' ? 6 : 7;
+    const priority = r=>r.flags.includes('newFailure') ? 0 : failed(r.latest) ? 1 : r.latest==='unknown' ? 2 : r.latest==='retry' ? 3 :
+      r.latest==='absent' ? 4 : r.flags.includes('duplicate') ? 5 : r.flags.includes('slow') ? 6 : r.latest==='skip' ? 7 : 8;
     rows.sort((a,b)=>priority(a)-priority(b) || a.name.localeCompare(b.name,'en') || a.group.localeCompare(b.group,'en'));
     return {runs:runs.map(r=>r.name),rows,totals};
   }
 
   // Omit failure bodies and each case's repeated name from the download.
   function summary(model) {
-    return {format:'suitegrid-1',runs:model.runs,totals:model.totals,
+    return {format:'suitegrid-2',runs:model.runs,totals:model.totals,
       tests:model.rows.map(({name,group,latest,flags,baseline,cells})=>({
         name,group,latest,flags,baseline,history:cells.map(c=>c && ({
           state:c.state,seconds:c.seconds,retryMarkers:c.retryMarkers,count:c.count

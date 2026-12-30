@@ -6,6 +6,7 @@
 
 | Signal | Rule |
 | --- | --- |
+| Unknown | An unrecognized marker prevents a confident pass. Select **Review unknown results** to check its run and marker. |
 | New failure | The latest failure or error directly follows a pass, including a pass on retry. |
 | Passed on retry | A `flakyFailure` or `flakyError` is present without a terminal failure, error or skip. |
 | Missing | The ID appeared in an earlier file and is absent from the latest file. |
@@ -14,14 +15,14 @@
 
 The retry tags follow [Maven Surefire’s XML conventions](https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html). A `rerunFailure` or `rerunError` counts as a failed outcome. A failure one day and a pass the next can also reflect a fix. SuiteGrid makes no claim about the cause.
 
-A test ID pairs its name with the class name. When class is missing, the file attribute or nested suite path stands in for it. Filters refer to the latest run, except **Duplicate IDs**, which covers the full history.
+A test ID pairs its name with the class name. When class is missing, the file attribute or nested suite path stands in for it. Filters refer to the latest run, except **Duplicate IDs** and **Unknown in any run**, which cover the full history.
 
 ## Input and privacy
 
 - Use 1–30 XML files, up to 20 MiB total and 50,000 test cases. Each case needs a name. Nested suites and namespaces are supported. DTDs and entity declarations are rejected.
 - Use comparable runs. Different shards, filters, renamed tests and changes in class naming can produce missing IDs. File order is independent of commit history.
-- Test durations are in seconds. Unrecognized result tags may be displayed as a pass. Missing times stay out of timing comparisons.
-- The browser reads these reports locally. Exported JSON includes **all** test names, group names, filenames, durations and result markers, even with a filter active. It omits failure messages, stack traces and captured output. Review identifiers before sharing.
+- Test durations are in seconds. See [marker rules, tested producers and export changes](compatibility.md). Missing times stay out of timing comparisons.
+- The browser reads these reports locally. Exported JSON includes **all** test names, group names, filenames, durations and normalized result states, even with a filter active. It omits failure messages, stack traces and captured output. Review identifiers before sharing.
 
 ## Development
 

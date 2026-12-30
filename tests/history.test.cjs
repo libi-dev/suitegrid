@@ -36,3 +36,25 @@ test('summary excludes logs and handles empty runs and arbitrary names',()=>{
   assert.equal(compare([{name:'empty',cases:[]}]).totals.all,0);
   assert.throws(()=>compare([]));
 });
+
+test('unknown results never establish a pass or a new failure',()=>{
+  const m=series('unknown','fail');
+  assert.equal(m.totals.failed,1);
+  assert.equal(m.totals.newFailure,0);
+  assert.equal(m.totals.unknown,1);
+  assert.equal(series('pass','unknown','unknown').totals.unknown,1);
+  assert.equal(series('unknown').totals.absent,0);
+  assert.equal(series('unknown').totals.skipped,0);
+  assert.equal(summary(m).tests[0].history[0].state,'unknown');
+});
+test('unknown durations cannot qualify as a clean sample or slow pass',()=>{
+  const testRuns=(...states)=>compare(states.map((state,i)=>({
+    name:String(i),cases:[entry(state,i===3 ? 9 : 1)]
+  })));
+  const missing=testRuns('pass','unknown','pass','pass');
+  assert.equal(missing.rows[0].baseline,null);
+  assert.equal(missing.totals.slow,0);
+  const final=testRuns('pass','pass','pass','unknown');
+  assert.equal(final.rows[0].baseline,1);
+  assert.equal(final.totals.slow,0);
+});

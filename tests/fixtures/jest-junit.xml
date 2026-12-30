@@ -1,0 +1,11 @@
+<testsuites name="jest tests" tests="3" failures="1" errors="0">
+  <testsuite name="undefined" errors="0" failures="1" skipped="1" tests="3">
+    <testcase classname=" ok" name=" ok" />
+    <testcase classname=" fail" name=" fail">
+      <failure />
+    </testcase>
+    <testcase classname=" skip" name=" skip">
+      <skipped />
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -8,6 +8,12 @@
 
 [![Three views of the same eight JUnit runs showing retry markers, missing tests and a slow pass with the underlying XML](docs/demo.gif)](https://libi-dev.github.io/suitegrid/demo.html)
 
+## What's new in v0.2.0
+
+[Try the unknown result example](https://libi-dev.github.io/suitegrid/#unknown). In the first report, `checkout` has an unfamiliar `<inconclusive/>` marker. In the second, it fails. SuiteGrid shows **Unknown → Failed** and counts zero new failures because there was no confirmed pass. Click **Review unknown results** to see affected tests across all runs.
+
+[Compatibility tests and sample reports](docs/compatibility.md) cover pytest, Maven Surefire, Gradle, Jest with jest-junit, and Playwright. JSON consumers should check the [`suitegrid-2` changes](docs/compatibility.md#json-export).
+
 ## What changed since the last build?
 
 The [interactive walkthrough](https://libi-dev.github.io/suitegrid/demo.html) starts with eight synthetic reports and 24 test IDs. Click a row to see its XML in the last two runs. The newest run is on the right.
@@ -53,7 +59,7 @@ The **Slow passes** filter uses at least three prior clean timings. A pass must 
 
 - The viewer reads files in your browser. For sensitive reports, use the standalone HTML file offline.
 - JSON exports include filenames, test names, groups, timings and outcomes. They omit logs, failure messages and stack traces. Review identifiers before sharing.
-- Load up to **30 UTF-8 XML files, 20 MiB total, and 50,000 test cases**. JUnit producers vary. Unknown result tags can appear as passes. See the [supported markers and matching rules](docs/guide.md).
+- Load up to **30 UTF-8 XML files, 20 MiB total, and 50,000 test cases**. JUnit producers vary. Unexpected direct result tags are flagged as **Unknown** when there is no terminal failure, error or skip. See the [supported markers and matching rules](docs/guide.md).
 
 ## Build and contribute
 

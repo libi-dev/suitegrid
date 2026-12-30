@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     fixtures = sorted((root / 'examples').glob('run-*.xml'))
     samples = page.evaluate('sampleRuns')
     assert samples == {f.name: f.read_text(encoding='utf-8').strip() for f in fixtures}
-    expected = dict(all=24, failed=3, newFailure=2, retry=2, slow=1, absent=2, duplicate=1, skipped=1)
+    expected = dict(all=24, failed=3, newFailure=2, retry=2, slow=1, absent=2, duplicate=1, skipped=1, unknown=0)
     assert page.evaluate('model.totals') == expected
     page.set_input_files('#files', list(reversed(fixtures)))
     page.locator('#sample[hidden]').wait_for(state='attached')
@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     data=download.value.path().read_text(encoding='utf-8')
     result=json.loads(data)
     assert 'private log' not in data
-    assert result['totals']==dict(all=5, newFailure=1, failed=1, absent=1, retry=1, slow=0, duplicate=1, skipped=1), result['totals']
+    assert result['totals']==dict(all=5, newFailure=1, failed=1, absent=1, retry=1, slow=0, duplicate=1, skipped=1, unknown=0), result['totals']
     assert result['tests'][0]['history'][1]['retryMarkers']==1
     page.fill('#search','pay')
     assert page.locator('#matrix tr').count()==1
@@ -71,8 +71,17 @@ with sync_playwright() as pw:
         load(file('bad.xml',xml))
         assert page.is_visible('#message')
         assert 'report-10.xml' in page.inner_text('#context')
+    from compatibility import check_reports
+    check_reports(page, load, file)
     load(file('none.xml','<testsuite/>'))
+    assert page.is_hidden('#warning')
     assert page.locator('#matrix tr').count()==0
+    page.goto(source.as_uri() + '?sample=1#unknown')
+    assert page.is_visible('#warning')
+    assert '0 new failures' in page.inner_text('#context')
+    assert '<inconclusive>' in page.inner_text('#detail')
+    page.get_by_role('button', name='refund', exact=True).click()
+    assert 'Unknown' in page.inner_text('#detail') and '<pending>' in page.inner_text('#detail')
     page.goto((root / 'docs/demo.html').as_uri())
     page.set_viewport_size({'width':375, 'height':812})
     assert page.evaluate('document.documentElement.scrollWidth <= 375')

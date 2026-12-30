@@ -19,6 +19,9 @@
 <p id="context"></p></div>
 <div class="buttons"><button id="example">Load example</button><button id="order">Run order ⇄</button><button id="export">Export JSON ↓</button></div></div>
 <p id="message" role="alert" hidden></p>
+<div id="warning" role="status" hidden>
+<span id="unknownCount"></span> <button id="showUnknown">Review unknown results</button>
+</div>
 <div id="metrics" aria-label="Filter by latest outcome"></div>
 <div class="layout">
 <section class="board">
@@ -36,7 +39,7 @@
 <p>A test is identified by its class and name. The file or suite path stands in for a missing class. Duplicate identities inside a run are marked separately.</p>
 <p>A pass on retry requires a flakyFailure or flakyError marker. A new failure follows a pass in the previous file. Missing means an identity is absent from the latest report. Different shards can make tests look missing.</p>
 <p>Slow means a clean pass took at least twice the median of three or more previous clean passes, with a difference of at least half a second.</p>
-<p>JUnit producers differ. Unknown result tags may look like a pass. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
+<p>JUnit producers differ. An unrecognized result is marked Unknown. Review unknown results across all runs and inspect the marker in the selected history. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
 <button id="close" class="solid">Got it</button></dialog>
 <script src="src/history.js"></script><script src="src/junit.js"></script><script src="src/sample.js"></script><script src="src/app.js"></script>
 </body></html>

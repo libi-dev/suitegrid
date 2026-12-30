@@ -6,16 +6,16 @@ function element(tag,text,cls) {
   if (cls) e.className = cls;
   return e;
 }
-const icons = {pass:'✓',retry:'↻',fail:'×',error:'!',skip:'»',duplicate:'?',absent:'–'};
+const icons = {pass:'✓',retry:'↻',fail:'×',error:'!',skip:'»',unknown:'?',duplicate:'\u2261',absent:'–'};
 const filters = {all:'All tests',failed:'Failures & errors',retry:'Passed on retry',absent:'Missing in latest',
-  slow:'Slow passes',newFailure:'New failures',duplicate:'Duplicate IDs',skipped:'Skipped'};
+  slow:'Slow passes',newFailure:'New failures',duplicate:'Duplicate IDs',skipped:'Skipped',unknown:'Unknown in any run'};
 const size = 8;
 let model, runs, page, selected, shown, pending, generation=0, isDemo;
 const time = s=>Number.isFinite(s) ? Number(s.toFixed(4))+' s' : '—';
 function dot(cell,name='') {
   const state = cell?.state || 'absent';
   const d = element('span',icons[state],'dot '+state);
-  d.title = [name,RunHistory.labels[state],cell?.count ? cell.count+' entries' : time(cell?.seconds),
+  d.title = [name,RunHistory.labels[state],cell?.unsupported,cell?.count ? cell.count+' entries' : time(cell?.seconds),
     cell?.retryMarkers ? cell.retryMarkers+' retry marker(s)' : ''].filter(Boolean).join(' · ');
   d.setAttribute('aria-label',d.title);
   return d;
@@ -32,6 +32,7 @@ function detail(row) {
   status.append(dot(latest),RunHistory.labels[row.latest]);
   let note = ({
     pass:'Passed in the latest report.',
+    unknown:'Unrecognized result. Check the original report before treating this test as successful.',
     absent:'Present in an earlier file. Check naming, test selection and shard coverage.',
     retry:'The latest pass includes an explicit retry marker. This can be hidden in a green build.',
     fail:'The latest report records a test failure.',
@@ -48,6 +49,7 @@ function detail(row) {
     const pair = element('div',undefined,'pair');
     pair.append(element('span','R'+(i+1)+' · '+model.runs[i]),element('small',c?.count ? c.count+' entries' : time(c?.seconds)),dot(c));
     box.append(pair);
+    if (c?.unsupported) box.append(element('p','R'+(i+1)+' unsupported marker '+c.unsupported,'marker'));
   }
 }
 function show() {
@@ -101,6 +103,11 @@ function render(input,demo=false) {
   $('search').value='';
   $('filter').value='all';
   $('message').hidden=true;
+  const count=model.totals.unknown;
+  $('warning').hidden=!count;
+  $('unknownCount').textContent=count+' test '+(count===1?'ID has':'IDs have')+
+    ' an unknown result in at least one run. Unknown outcomes are excluded from passes and timing baselines.';
+  $('showUnknown').onclick=()=>{ $('search').value=''; $('filter').value='unknown'; refresh(); };
   $('context').textContent=runs.length+' reports · '+model.totals.newFailure+' new failures · Latest run '+model.runs.at(-1);
   const head=element('tr');
   head.append(element('th','Test / class'));
@@ -182,4 +189,11 @@ $('files').onchange=e=>{ if (e.target.files.length) load([...e.target.files]); e
 document.ondragover=e=>{ e.preventDefault(); document.body.classList.add('drag'); };
 document.ondragleave=()=>document.body.classList.remove('drag');
 document.ondrop=e=>{ e.preventDefault(); document.body.classList.remove('drag'); load([...e.dataTransfer.files]); };
-$('example').click();
+// A small, reproducible comparison for the compatibility guide.
+if (location.hash==='#unknown' && !location.pathname.endsWith('/demo.html')) {
+  const before='<testsuite><testcase name="checkout"><inconclusive/></testcase><testcase name="refund"/></testsuite>';
+  const after='<testsuite><testcase name="checkout"><failure/></testcase><testcase name="refund"><pending/></testcase></testsuite>';
+  render([JUnit.parse('before.xml',before),JUnit.parse('after.xml',after)],true);
+} else {
+  $('example').click();
+}

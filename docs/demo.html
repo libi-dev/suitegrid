@@ -90,6 +90,11 @@ dialog .buttons{margin-top:15px;justify-content:flex-end}
 #sequence button{padding:2px 10px}
 @media(max-width:1020px){.layout{grid-template-columns:1fr}#metrics{gap:7px}#metrics button{padding:11px}}
 @media(max-width:660px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#metrics button:first-child{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between}.bar{padding:12px}.buttons{gap:6px}button{font-size:13px;padding:8px 10px}tr>*:first-child{min-width:151px;padding-left:10px}td button,td small{max-width:140px}header .tag{display:none}.intro{margin-top:16px}h1{font-size:27px}.bar .buttons{width:100%}.bar input{width:100%}}
+
+.unknown{color:#854000;background:#ffebce;border:1px dashed #ab5400}
+#warning{background:#fff4e2;color:#713c05;padding:12px 16px;border-radius:9px;border:1px solid #edc58c;line-height:1.6}
+#showUnknown{margin:4px 0;color:inherit;border-color:#d7a361}
+.marker{font:12px/1.5 monospace;color:#854000;overflow-wrap:anywhere;padding-bottom:8px}
 </style>
 </head><body>
 <header><div class="shell">
@@ -101,6 +106,9 @@ dialog .buttons{margin-top:15px;justify-content:flex-end}
 <p id="context"></p></div>
 <div class="buttons"><button id="example">Load example</button><button id="order">Run order ⇄</button><button id="export">Export JSON ↓</button></div></div>
 <p id="message" role="alert" hidden></p>
+<div id="warning" role="status" hidden>
+<span id="unknownCount"></span> <button id="showUnknown">Review unknown results</button>
+</div>
 <div id="metrics" aria-label="Filter by latest outcome"></div>
 <div class="layout">
 <section class="board">
@@ -118,13 +126,13 @@ dialog .buttons{margin-top:15px;justify-content:flex-end}
 <p>A test is identified by its class and name. The file or suite path stands in for a missing class. Duplicate identities inside a run are marked separately.</p>
 <p>A pass on retry requires a flakyFailure or flakyError marker. A new failure follows a pass in the previous file. Missing means an identity is absent from the latest report. Different shards can make tests look missing.</p>
 <p>Slow means a clean pass took at least twice the median of three or more previous clean passes, with a difference of at least half a second.</p>
-<p>JUnit producers differ. Unknown result tags may look like a pass. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
+<p>JUnit producers differ. An unrecognized result is marked Unknown. Review unknown results across all runs and inspect the marker in the selected history. A change of outcome alone cannot prove flakiness. JSON includes filenames and test identifiers. Inspect before sharing.</p>
 <button id="close" class="solid">Got it</button></dialog>
 <script>'use strict';
 const RunHistory = (() => {
   const labels = {
     pass:'Passed', retry:'Passed on retry', fail:'Failed', error:'Error',
-    skip:'Skipped', duplicate:'Duplicate ID', absent:'Not in report'
+    skip:'Skipped', unknown:'Unknown', duplicate:'Duplicate ID', absent:'Not in report'
   };
   const failed = s => s === 'fail' || s === 'error';
   const passed = s => s === 'pass' || s === 'retry';
@@ -142,11 +150,12 @@ const RunHistory = (() => {
         if (!registry.has(key)) registry.set(key,{key,name,group,cells:Array(runs.length).fill(null)});
         const cells = registry.get(key).cells;
         const prev = cells[i];
-        cells[i] = prev ? {state:'duplicate',count:(prev.count||1)+1,seconds:null} : entry;
+        cells[i] = prev ? {state:'duplicate',count:(prev.count||1)+1,seconds:null,
+          unsupported:prev.unsupported || entry.unsupported} : entry;
       }
     }
     const rows = [...registry.values()];
-    const totals = {all:rows.length,failed:0,newFailure:0,retry:0,slow:0,absent:0,duplicate:0,skipped:0};
+    const totals = {all:rows.length,failed:0,newFailure:0,retry:0,slow:0,absent:0,duplicate:0,skipped:0,unknown:0};
     for (const row of rows) {
       const cells = row.cells;
       const latest = cells.at(-1), prev = cells.at(-2);
@@ -158,6 +167,7 @@ const RunHistory = (() => {
         note('failed');
         if (passed(prev?.state)) note('newFailure');
       }
+      if (cells.some(c=>c?.state==='unknown' || c?.unsupported)) note('unknown');
       if (state==='retry') note('retry');
       if (state==='absent') note('absent');
       if (state==='skip') note('skipped');
@@ -167,15 +177,15 @@ const RunHistory = (() => {
       if (state==='pass' && row.baseline!==null && Number.isFinite(latest.seconds) &&
           latest.seconds >= row.baseline*2 && latest.seconds-row.baseline >= 0.5) note('slow');
     }
-    const priority = r=>r.flags.includes('newFailure') ? 0 : failed(r.latest) ? 1 : r.latest==='retry' ? 2 :
-      r.latest==='absent' ? 3 : r.flags.includes('duplicate') ? 4 : r.flags.includes('slow') ? 5 : r.latest==='skip' ? 6 : 7;
+    const priority = r=>r.flags.includes('newFailure') ? 0 : failed(r.latest) ? 1 : r.latest==='unknown' ? 2 : r.latest==='retry' ? 3 :
+      r.latest==='absent' ? 4 : r.flags.includes('duplicate') ? 5 : r.flags.includes('slow') ? 6 : r.latest==='skip' ? 7 : 8;
     rows.sort((a,b)=>priority(a)-priority(b) || a.name.localeCompare(b.name,'en') || a.group.localeCompare(b.group,'en'));
     return {runs:runs.map(r=>r.name),rows,totals};
   }
 
   // Omit failure bodies and each case's repeated name from the download.
   function summary(model) {
-    return {format:'suitegrid-1',runs:model.runs,totals:model.totals,
+    return {format:'suitegrid-2',runs:model.runs,totals:model.totals,
       tests:model.rows.map(({name,group,latest,flags,baseline,cells})=>({
         name,group,latest,flags,baseline,history:cells.map(c=>c && ({
           state:c.state,seconds:c.seconds,retryMarkers:c.retryMarkers,count:c.count
@@ -189,6 +199,37 @@ if (typeof module !== 'undefined') module.exports=RunHistory;
 const JUnit = (() => {
   const maxBytes = 20*1024*1024, maxCases = 50000;
   const attr = (el,key) => el.getAttribute(key)?.trim() || '';
+  // Only direct testcase children carry outcomes. Never interpret log contents.
+  const metadata = new Set(['properties','system-out','system-err']);
+  const retries = new Set(['flakyFailure','flakyError','rerunFailure','rerunError']);
+  const outcomeAttrs = new Set(['status','result','outcome','state']);
+  function classify(node) {
+    let error=false, failure=false, skipped=false, retryMarkers=0, unsupported;
+    for (const child of node.children) {
+      const tag=child.localName;
+      if (retries.has(tag)) retryMarkers++;
+      if (tag==='error' || tag==='rerunError') error=true;
+      else if (tag==='failure' || tag==='rerunFailure') failure=true;
+      else if (tag==='skipped') skipped=true;
+      else if (!retries.has(tag) && !metadata.has(tag)) unsupported ??= '<'+child.tagName+'>';
+    }
+    // A terminal JUnit result still wins over vendor-specific annotations.
+    if (error || failure || skipped) return {state:error?'error':failure?'fail':'skip',retryMarkers};
+    for (const attribute of node.attributes) {
+      if (attribute.namespaceURI==='http://www.w3.org/2000/xmlns/') continue;
+      const name=attribute.localName.toLowerCase();
+      if (!outcomeAttrs.has(name)) continue;
+      const value=attribute.value.trim().toLowerCase();
+      if (value==='pass' || value==='passed' || value==='success') continue;
+      // Accept an explicit run/completed pair, but never infer a pass from run alone.
+      if (node.getAttribute('status')==='run' && node.getAttribute('result')==='completed'
+          && (attribute.name==='status' || attribute.name==='result')) continue;
+      unsupported ??= '@'+attribute.name;
+    }
+    if (unsupported) return {state:'unknown',retryMarkers,unsupported:unsupported.slice(0,100)};
+    return {state:retryMarkers?'retry':'pass',retryMarkers};
+  }
+
   function parse(name,xml,remaining=maxCases) {
     if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml)) throw Error('DTD and entity declarations are unsupported.');
     const doc = new DOMParser().parseFromString(xml,'application/xml');
@@ -207,14 +248,10 @@ const JUnit = (() => {
         if (!testName) throw Error('Every test case needs a name.');
         const group = attr(node,'classname') || attr(node,'file') || path.filter(Boolean).join(' / ') || '(unnamed suite)';
         if (group.length+testName.length>4096) throw Error('Test ID exceeds 4,096 characters.');
-        const tags = Array.from(node.children,c=>c.localName);
-        const retryMarkers = tags.filter(t=>['flakyFailure','flakyError','rerunFailure','rerunError'].includes(t)).length;
-        const state = tags.includes('error') || tags.includes('rerunError') ? 'error' :
-          tags.includes('failure') || tags.includes('rerunFailure') ? 'fail' :
-          tags.includes('skipped') ? 'skip' : retryMarkers ? 'retry' : 'pass';
+        const outcome = classify(node);
         const value = attr(node,'time');
         const seconds = /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(+value) ? +value : null;
-        cases.push({name:testName,group,state,seconds,retryMarkers});
+        cases.push({name:testName,group,seconds,...outcome});
       }
     }
     visit(root,[]);
@@ -258,16 +295,16 @@ function element(tag,text,cls) {
   if (cls) e.className = cls;
   return e;
 }
-const icons = {pass:'✓',retry:'↻',fail:'×',error:'!',skip:'»',duplicate:'?',absent:'–'};
+const icons = {pass:'✓',retry:'↻',fail:'×',error:'!',skip:'»',unknown:'?',duplicate:'\u2261',absent:'–'};
 const filters = {all:'All tests',failed:'Failures & errors',retry:'Passed on retry',absent:'Missing in latest',
-  slow:'Slow passes',newFailure:'New failures',duplicate:'Duplicate IDs',skipped:'Skipped'};
+  slow:'Slow passes',newFailure:'New failures',duplicate:'Duplicate IDs',skipped:'Skipped',unknown:'Unknown in any run'};
 const size = 8;
 let model, runs, page, selected, shown, pending, generation=0, isDemo;
 const time = s=>Number.isFinite(s) ? Number(s.toFixed(4))+' s' : '—';
 function dot(cell,name='') {
   const state = cell?.state || 'absent';
   const d = element('span',icons[state],'dot '+state);
-  d.title = [name,RunHistory.labels[state],cell?.count ? cell.count+' entries' : time(cell?.seconds),
+  d.title = [name,RunHistory.labels[state],cell?.unsupported,cell?.count ? cell.count+' entries' : time(cell?.seconds),
     cell?.retryMarkers ? cell.retryMarkers+' retry marker(s)' : ''].filter(Boolean).join(' · ');
   d.setAttribute('aria-label',d.title);
   return d;
@@ -284,6 +321,7 @@ function detail(row) {
   status.append(dot(latest),RunHistory.labels[row.latest]);
   let note = ({
     pass:'Passed in the latest report.',
+    unknown:'Unrecognized result. Check the original report before treating this test as successful.',
     absent:'Present in an earlier file. Check naming, test selection and shard coverage.',
     retry:'The latest pass includes an explicit retry marker. This can be hidden in a green build.',
     fail:'The latest report records a test failure.',
@@ -300,6 +338,7 @@ function detail(row) {
     const pair = element('div',undefined,'pair');
     pair.append(element('span','R'+(i+1)+' · '+model.runs[i]),element('small',c?.count ? c.count+' entries' : time(c?.seconds)),dot(c));
     box.append(pair);
+    if (c?.unsupported) box.append(element('p','R'+(i+1)+' unsupported marker '+c.unsupported,'marker'));
   }
 }
 function show() {
@@ -353,6 +392,11 @@ function render(input,demo=false) {
   $('search').value='';
   $('filter').value='all';
   $('message').hidden=true;
+  const count=model.totals.unknown;
+  $('warning').hidden=!count;
+  $('unknownCount').textContent=count+' test '+(count===1?'ID has':'IDs have')+
+    ' an unknown result in at least one run. Unknown outcomes are excluded from passes and timing baselines.';
+  $('showUnknown').onclick=()=>{ $('search').value=''; $('filter').value='unknown'; refresh(); };
   $('context').textContent=runs.length+' reports · '+model.totals.newFailure+' new failures · Latest run '+model.runs.at(-1);
   const head=element('tr');
   head.append(element('th','Test / class'));
@@ -434,7 +478,14 @@ $('files').onchange=e=>{ if (e.target.files.length) load([...e.target.files]); e
 document.ondragover=e=>{ e.preventDefault(); document.body.classList.add('drag'); };
 document.ondragleave=()=>document.body.classList.remove('drag');
 document.ondrop=e=>{ e.preventDefault(); document.body.classList.remove('drag'); load([...e.dataTransfer.files]); };
-$('example').click();
+// A small, reproducible comparison for the compatibility guide.
+if (location.hash==='#unknown' && !location.pathname.endsWith('/demo.html')) {
+  const before='<testsuite><testcase name="checkout"><inconclusive/></testcase><testcase name="refund"/></testsuite>';
+  const after='<testsuite><testcase name="checkout"><failure/></testcase><testcase name="refund"><pending/></testcase></testsuite>';
+  render([JUnit.parse('before.xml',before),JUnit.parse('after.xml',after)],true);
+} else {
+  $('example').click();
+}
 </script>
 <style>
 #walk{margin:auto;padding:22px 0 18px;width:min(1380px,93%);--accent:#5744bc}

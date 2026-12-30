@@ -1,0 +1,18 @@
+<testsuite name="SampleTest" tests="5" skipped="1" failures="3" errors="0">
+  <properties />
+  <testcase name="ok" classname="SampleTest" />
+  <testcase name="fail" classname="SampleTest">
+    <failure />
+  </testcase>
+  <testcase name="skip" classname="SampleTest">
+    <skipped />
+  </testcase>
+  <testcase name="error" classname="SampleTest">
+    <failure />
+  </testcase>
+  <testcase name="retry" classname="SampleTest">
+    <failure />
+  </testcase>
+  <system-out />
+  <system-err />
+</testsuite>
