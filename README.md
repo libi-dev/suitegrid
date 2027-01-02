@@ -4,7 +4,7 @@
 
 [**Try the guided demo**](https://libi-dev.github.io/suitegrid/demo.html) · [Open the viewer](https://libi-dev.github.io/suitegrid/) · [Download one offline HTML file](https://github.com/libi-dev/suitegrid/releases/latest/download/SuiteGrid.html)
 
-[![Checks](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml/badge.svg)](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml) [![Listed in Awesome Testing](https://img.shields.io/badge/Listed%20in-Awesome%20Testing-6351d6)](https://github.com/awelist/awesome-testing#test-automation) · [MIT license](LICENSE) · [Releases](https://github.com/libi-dev/suitegrid/releases) · [How results are calculated](docs/guide.md)
+[![Checks](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml/badge.svg)](https://github.com/libi-dev/suitegrid/actions/workflows/checks.yml) [![Listed in Awesome Testing](https://img.shields.io/badge/Listed%20in-Awesome%20Testing-6351d6)](https://github.com/awelist/awesome-testing#test-automation) [![Featured on DevShelf](https://img.shields.io/badge/Featured%20on-DevShelf-blueviolet?style=flat-square&logo=googlechrome&logoColor=white)](https://devshelf.ritualdev.in/) · [MIT license](LICENSE) · [Releases](https://github.com/libi-dev/suitegrid/releases) · [How results are calculated](docs/guide.md)
 
 [![Three views of the same eight JUnit runs showing retry markers, missing tests and a slow pass with the underlying XML](docs/demo.gif)](https://libi-dev.github.io/suitegrid/demo.html)
 
